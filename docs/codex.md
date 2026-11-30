@@ -47,14 +47,14 @@ guidance is retained. `teach` shapes the explanation, `how` investigates mechani
 and `why` investigates rationale and history. All three deploy with the Codex
 module. Project discovery uses optional helper skills when available.
 
-`modules/agent-workflows.nix` registers nine portable skills independently of
+`modules/agent-workflows.nix` registers ten portable skills independently of
 OpenCode: advisor-council, conventional-commits, test-curation, teach, project-map,
-review-queue, impactful-writing, technical-writing, and rust-cargo. Their source
-directories remain under `modules/opencode/skills/`; both clients consume the
+review-queue, epd-on-call, impactful-writing, technical-writing, and rust-cargo.
+Their source directories remain under `modules/opencode/skills/`. Both clients consume the
 same rendered sources. The registry retains strict patches, additive host
 instructions, full companion directories, and bundle audits.
 
-The Codex module also registers `how` and `why`, bringing its default set to eleven.
+The Codex module also registers `how` and `why`, bringing its default set to twelve.
 `modules/codex/skills.nix` adapts their existing OpenCode sources with checked
 replacements. It uses available Codex delegation and session-history tools,
 retains the evidence standards and complete reference directories, and leaves
@@ -101,6 +101,16 @@ source reviews meet the score thresholds, the final verdict has high confidence,
 and the approval can be attached to the reviewed commit. Substantive taste and
 architecture choices go to the user. "Just list them" and "draft only" keep the
 pass read-only.
+
+After activating the dotfiles revision, start a new session and use
+`$epd-on-call` to run the first triage pass. Say "run another pass" in the same
+thread to resume from its checkpoint. Home Manager installs the skill for
+enabled Codex and OpenCode clients, including on personal hosts. Pi also
+discovers it through `~/.agents/skills` on suremac and taro. In Pi, run
+`/skill:epd-on-call`. Each client uses its authenticated work workspace to
+find the current roster, runbooks, and Linear queue.
+Move any earlier manually installed `~/.agents/skills/epd-on-call` directory
+outside the discovery path before the first Home Manager switch.
 
 ## Model selection and outside feedback
 
@@ -237,7 +247,7 @@ command. This is a service-user installation with its own ChatGPT login and
 owner workspace, independent of the workstation's Home Manager configuration.
 `flakes/hosts/thorny/personal-codex.nix` reuses the shared skill registry and
 renderer for this service account. NixOS links complete skill directories into
-its `~/.agents/skills` directory: the eleven default Codex skills plus `memo` and
+its `~/.agents/skills` directory with the default Codex skills plus `memo` and
 `rdny-browser`. Its instructions retain Thorny's Codex model and sub-agent
 guidance. It uses the shared `how` adaptation and restricts `why` to repository
 history, documentation, issues, and incident investigation playbooks, omitting

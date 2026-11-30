@@ -156,6 +156,7 @@
         expectedSkills = [
           "advisor-council"
           "conventional-commits"
+          "epd-on-call"
           "how"
           "impactful-writing"
           "memo"
