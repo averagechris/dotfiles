@@ -141,6 +141,10 @@ Use `--pr <number>` when inference is ambiguous.
 
 ### Reviewers
 
+For GitHub mentions and reviewer requests on `suremac`, agents can resolve Sure
+teammates against the Notion-backed [`sure-people`](notion-cli.md#sure-github-and-slack-lookups)
+cache.
+
 Manage the local colleague-to-identity cache with:
 
 ```bash

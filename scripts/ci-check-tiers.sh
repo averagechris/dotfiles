@@ -10,6 +10,7 @@ shared_flakes=(base-lib nixos-modules hm-modules darwin-modules)
 explicit_checks=(
   ".#checks.x86_64-linux.maintenance"
   ".#checks.x86_64-linux.michi-codex"
+  ".#checks.x86_64-linux.sure-people"
   ".#checks.x86_64-linux.tater-desktop-static"
   ".#checks.x86_64-linux.tater-hyprland-greeter-config"
   ".#checks.x86_64-linux.tater-hyprland-home-config"

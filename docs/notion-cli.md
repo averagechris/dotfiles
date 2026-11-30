@@ -53,6 +53,41 @@ package:
 ntn completions zsh
 ```
 
+## Sure GitHub and Slack lookups
+
+On `suremac`, the resolver prints one value for a unique match.
+
+| Command | Output |
+| --- | --- |
+| `sure-people "First Last"` | GitHub login for a mention or reviewer request |
+| `sure-people --slack "First Last"` | Slack mention in `<@USER_ID>` form |
+| `sure-people --slack-handle "First Last"` | Slack `@handle` stored in Notion |
+
+Matching ignores case and accepts a full name or a single name word.
+Single-word lookups ignore surrounding punctuation, so a preferred name in
+parentheses counts toward ambiguity. An ambiguous name lists the matching
+names on stderr. A missing name or requested identity also exits with an error.
+
+For a request like "tag Kevin for review," the agent checks the current PR or
+conversation when the lookup lists multiple Kevins. It retries with a full
+name if the context identifies one candidate and asks if the choice is unclear.
+
+The first lookup queries the Notion Company Phonebook through the existing
+`ntn` login. Later lookups use `~/.cache/sure-people/people.json` from any
+directory, including Git and jj worktrees. An absolute `XDG_CACHE_HOME`
+overrides `~/.cache`. The local file has mode `0600` and holds only
+names, GitHub logins, Slack member IDs, and Slack handles. Run
+`sure-people --refresh` after the Phonebook changes or to recover from a
+damaged file. A failed refresh keeps the previous copy. If Notion access
+fails, check `ntn whoami` and Company Phonebook access before retrying.
+
+The shared CLI inventory tells Codex and OpenCode to use the resolver first,
+including when T3 Code launches either provider. Start a new session after
+activating the Home Manager configuration to pick up the guidance.
+
+The `sure-people` flake check exercises the CLI against a fake Notion CLI.
+On `suremac`, run `nix build --no-link .#checks.aarch64-darwin.sure-people`.
+
 ## Updating
 
 When updating the package:
