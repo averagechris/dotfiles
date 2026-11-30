@@ -9,6 +9,13 @@
 }: let
   ctxPackage = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx;
   rdnyPackage = inputs.rdny.packages.${pkgs.stdenv.hostPlatform.system}.rdny;
+  surePeoplePackage = pkgs.writeShellApplication {
+    name = "sure-people";
+    runtimeInputs = [pkgs.notion-cli];
+    text = ''
+      exec ${pkgs.python3Minimal}/bin/python3 ${./sure-people.py} "$@"
+    '';
+  };
   explabsBaseUrl = "https://api.experientiallabs.ai/v1";
   explabsSubagentModels = {
     deepseek-flash = "deepseek-v4.1-flash-uncensored";
@@ -925,6 +932,11 @@ in {
         package = notion-cli;
         name = "ntn";
         description = "work with Notion pages, files, APIs, and workers";
+      }
+      {
+        package = surePeoplePackage;
+        name = "sure-people";
+        description = ''Resolve Sure teammates named in prose with `sure-people "<name>"` for GitHub mentions and PR reviewers. Use `sure-people --slack "<name>"` for a Slack mention or `--slack-handle` for the stored @handle. Use `${hmArgs.config.home.profileDirectory}/bin/sure-people` if off PATH. On ambiguity, check the active PR or conversation for evidence that identifies one candidate, then rerun with their full name. Ask if it remains unclear. Refresh manually with `sure-people --refresh`.'';
       }
       {
         package = gh;
