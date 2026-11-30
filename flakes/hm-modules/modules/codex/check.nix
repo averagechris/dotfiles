@@ -42,6 +42,7 @@
   why = codexOnly.home.file.".agents/skills/why".source;
   teach = codexWithTeach.home.file.".agents/skills/teach".source;
   council = codexOnly.home.file.".agents/skills/advisor-council".source;
+  epdOnCall = codexOnly.home.file.".agents/skills/epd-on-call".source;
   skillsManifest = pkgs.writeText "codex-deployed-skills.json" (builtins.toJSON [
     {
       destination = ".agents/skills/how";
@@ -59,6 +60,10 @@
       destination = ".agents/skills/advisor-council";
       source = toString council;
     }
+    {
+      destination = ".agents/skills/epd-on-call";
+      source = toString epdOnCall;
+    }
   ]);
   valid = config: pkgs.lib.all (assertion: assertion.assertion) config.assertions;
 in
@@ -72,6 +77,8 @@ in
   assert codexOnly.home.file ? ".agents/skills/why";
   assert both.xdg.configFile."opencode/skills/advisor-council".source == council;
   assert !codexOnly.home.file.".agents/skills/advisor-council".recursive;
+  assert both.xdg.configFile."opencode/skills/epd-on-call".source == epdOnCall;
+  assert !codexOnly.home.file.".agents/skills/epd-on-call".recursive;
   assert !(disabled.home.file ? ".agents/skills/advisor-council");
   assert !(disabled.home.file ? ".agents/skills/how");
   assert !(disabled.home.file ? ".agents/skills/why");

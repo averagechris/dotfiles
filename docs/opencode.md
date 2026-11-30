@@ -826,6 +826,9 @@ build time. Current examples include:
 - `review-queue`, for triaging assigned GitHub reviews, posting clear technical
   comments, approving straightforward PRs, and scoring uncertain ones. See the shared
   [review queue workflow](codex.md#shared-guidance-and-skills).
+- `epd-on-call`, for starting a shift thread and repeating on-call triage in
+  the same session. Home Manager installs it wherever OpenCode is enabled.
+  See [shared skill setup](codex.md#shared-guidance-and-skills).
 
 - `architect`, for explicit design work and expensive-to-reverse boundaries; it
   does not trigger for routine features, clear-precedent placement, explanation,

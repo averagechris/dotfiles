@@ -6,6 +6,7 @@
     "teach"
     "project-map"
     "review-queue"
+    "epd-on-call"
     "impactful-writing"
     "technical-writing"
     "rust-cargo"
