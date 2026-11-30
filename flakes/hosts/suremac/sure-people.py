@@ -93,32 +93,22 @@ def refresh(path):
     return people
 
 
-def read_cache(path, fields):
+def load_cache(path):
     try:
         people = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return refresh(path)
     except ValueError as error:
         raise ValueError("Invalid cache. Run `sure-people --refresh`.") from error
     if not isinstance(people, list) or not people or any(
-        not isinstance(row, list) or len(row) != len(fields) + 1
+        not isinstance(row, list) or len(row) != len(IDENTITY_PATTERNS) + 1
         or not isinstance(row[0], str) or not row[0]
         or any(value is not None and not valid_identity(field, value)
-               for field, value in zip(fields, row[1:]))
+               for field, value in zip(IDENTITY_PATTERNS, row[1:]))
         for row in people
     ):
         raise ValueError("Invalid cache. Run `sure-people --refresh`.")
     return people
-
-
-def load_cache(path, field):
-    try:
-        return read_cache(path, IDENTITY_PATTERNS)
-    except FileNotFoundError:
-        if field == "github":
-            try:
-                return read_cache(path.with_name("github.json"), ("github",))
-            except FileNotFoundError:
-                pass
-        return refresh(path)
 
 
 def resolve(people, name, field):
@@ -135,7 +125,10 @@ def resolve(people, name, field):
         raise ValueError(f"No teammate matches {name!r}. Check the name or run `sure-people --refresh`.")
     if len(matches) > 1:
         names = ", ".join(repr(row[0]) for row in matches)
-        raise ValueError(f"Ambiguous name {name!r}: {names}. Ask which teammate they mean.")
+        raise ValueError(
+            f"Ambiguous name {name!r}: {names}. Use PR or conversation context to retry "
+            "with a full name, or ask which teammate they mean."
+        )
     full_name, *identities = matches[0]
     value = dict(zip(IDENTITY_PATTERNS, identities))[field]
     if value is None:
@@ -171,7 +164,7 @@ def main():
             print(f"Cached {len(people)} teammates ({github_count} with GitHub logins, "
                   f"{slack_count} with Slack member IDs).")
         else:
-            print(resolve(load_cache(path, args.field), args.name, args.field))
+            print(resolve(load_cache(path), args.name, args.field))
     except (OSError, ValueError) as error:
         print(f"sure-people: {error}", file=sys.stderr)
         return 1

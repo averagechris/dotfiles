@@ -55,7 +55,7 @@ When commenting on Chris's behalf, begin with:
 
 For a reply to a person, use `responding` instead of `commenting`. Use the actual model and version. Keep comments direct, answer first, and keep one concern per comment. Use a GitHub suggestion block for a small concrete edit. Disagree with a reason and evidence; when accepting feedback, say what will change and where. Reply in the existing thread and preserve explicit repository identity.
 
-For named Sure teammates, run `sure-people "<name>"` before writing a GitHub mention or requesting review. If ambiguous, check the PR or conversation for evidence that identifies one candidate, then rerun with their full name. Ask if it remains unclear. Request review with the PR tool or `gh pr edit <number> --repo <owner>/<repo> --add-reviewer <login>`. This keeps jj aliases from remapping the confirmed login. If a name or login is missing, ask for the GitHub login.
+For named Sure teammates, run `sure-people "<name>"` before writing a GitHub mention or requesting review. If ambiguous, check the PR or conversation for evidence that identifies one candidate, then rerun with their full name. Ask if it remains unclear. Use the confirmed login with the GitHub review-request tool or `gh pr edit <number> --repo <owner>/<repo> --add-reviewer <login>` to bypass jj's reviewer aliases. If a name or login is missing, ask for the GitHub login.
 
 ## Watch and hygiene
 

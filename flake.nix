@@ -305,6 +305,13 @@
       # once; name collisions with different values throw.
       checks = lib.mergeFlakeChecks ([
           {
+            sure-people =
+              pkgs.runCommand "sure-people-tests" {
+                nativeBuildInputs = [pkgs.python3Minimal];
+              } ''
+                python3 ${./tests/test_sure_people.py} ${./flakes/hosts/suremac/sure-people.py}
+                touch "$out"
+              '';
             maintenance =
               pkgs.runCommand "dotfiles-maintenance-tests" {
                 nativeBuildInputs = [pkgs.bash pkgs.git pkgs.jq pkgs.openssl pkgs.python3];

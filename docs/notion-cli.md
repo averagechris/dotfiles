@@ -76,16 +76,17 @@ The first lookup queries the Notion Company Phonebook through the existing
 `ntn` login. Later lookups use `~/.cache/sure-people/people.json` from any
 directory, including Git and jj worktrees. An absolute `XDG_CACHE_HOME`
 overrides `~/.cache`. The local file has mode `0600` and holds only
-names, GitHub logins, Slack member IDs, and Slack handles. An older
-`github.json` cache still serves GitHub lookups until the first Slack lookup
-or manual refresh creates `people.json`. Run `sure-people --refresh` after the
-Phonebook changes or to recover from a damaged file. A failed refresh keeps
-the previous copy. If Notion access fails, check `ntn whoami` and Company
-Phonebook access before retrying.
+names, GitHub logins, Slack member IDs, and Slack handles. Run
+`sure-people --refresh` after the Phonebook changes or to recover from a
+damaged file. A failed refresh keeps the previous copy. If Notion access
+fails, check `ntn whoami` and Company Phonebook access before retrying.
 
 The shared CLI inventory tells Codex and OpenCode to use the resolver first,
 including when T3 Code launches either provider. Start a new session after
 activating the Home Manager configuration to pick up the guidance.
+
+The `sure-people` flake check exercises the CLI against a fake Notion CLI.
+On `suremac`, run `nix build --no-link .#checks.aarch64-darwin.sure-people`.
 
 ## Updating
 
