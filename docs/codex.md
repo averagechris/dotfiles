@@ -98,9 +98,12 @@ source-based reviews and opens a full scorecard for uncertain verdicts. A
 request to review the owner's queue authorizes clear, evidence-backed technical
 comments. Straightforward PRs are approved automatically when two independent
 source reviews meet the score thresholds, the final verdict has high confidence,
-and the approval can be attached to the reviewed commit. Substantive taste and
-architecture choices go to the user. "Just list them" and "draft only" keep the
-pass read-only.
+and the approval can be attached to the reviewed commit. Substantive taste,
+architecture choices, and requests for stronger guarantees beyond the PR's
+agreed scope go to the user's recap. A verified failure can qualify for a
+comment when the PR breaks a promise or existing requirement or materially
+increases an existing risk. "Just list them" and "draft only" keep the pass
+read-only.
 
 After activating the dotfiles revision, start a new session and use
 `$epd-on-call` to run the first triage pass. Say "run another pass" in the same
