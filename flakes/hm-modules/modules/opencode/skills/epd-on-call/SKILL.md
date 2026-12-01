@@ -1,6 +1,6 @@
 ---
 name: epd-on-call
-description: Run the EPD on-call triage loop. Check Sentry, Datadog, Slack alerts, and Linear, then investigate, fix, or route actionable work. Use for a first pass, a repeat pass, or an on-call handoff.
+description: Run EPD on-call triage and incident support. Use for PagerDuty pages, shift kickoff, repeat passes, or handoff. Check Slack, Sentry, Datadog, and Linear, then investigate, fix, or route actionable work.
 ---
 
 # EPD on-call
@@ -13,7 +13,7 @@ Primary owns the same-day queue. Secondary helps and keeps escalated pages until
 
 Start with pages and incidents. Read the remaining sources in parallel when possible. Use the authenticated work workspace. Reuse service, project, and channel scope from the thread. Use the last successful checkpoint per source with an overlap for late arrivals. On a first pass, start with the last 72 hours and known carryover. Keep output bounded and report incomplete access, scope, and pagination.
 
-- **Pages and incidents first.** Check triggered and acknowledged PagerDuty incidents and read `#al-incidents` and active incident threads. At kickoff or handoff, verify the live rotation and overrides. If PagerDuty is unavailable, record the coverage gap and label any roster snapshot. Check Datadog paging monitors with `pup monitors search --read-only --query 'notification:pagerduty-*' --per-page 100`. Verify paging coverage in PagerDuty.
+- **Pages and incidents first.** Check triggered and acknowledged PagerDuty incidents and read `#al-incidents` and active incident threads. At kickoff or handoff, verify live rotation and overrides, and confirm phone delivery with the responder. Get explicit approval for any test page. If PagerDuty is unavailable, record the gap, label any roster snapshot, and ask a responder with access to check open pages. Check Datadog paging monitors with `pup monitors search --read-only --query 'notification:pagerduty-*' --per-page 100`. Verify paging coverage in PagerDuty.
 - **Slack.** Read `#al-epd` and relevant `@on-call` mentions in `#op-epd` and `#gl-eng`. Include bots, replies on older unresolved threads, and actionable posts without tickets.
 - **Sentry.** Check new, regressed, and rising unresolved issues in relevant production projects. Sample events for affected users, environment, release, and first and last seen. Use recent activity to assess impact. Use `sentry issue list --help` or the connector for filters and pagination.
 - **Datadog.** Start with `pup`. Check active production and linked monitors by environment and alert group. Use scoped logs, metrics, traces, or synthetics to confirm impact, recovery, and deployment timing.
@@ -23,7 +23,7 @@ Group alerts by existing Linear issue, Slack thread, Sentry issue, or Datadog mo
 
 ## Work the queue
 
-- **Act on urgent evidence.** Flag possible P0/P1 impact or an overdue incident update immediately. Use the existing incident thread, lead, and SDLC guidance. The human responder acknowledges pages, declares and closes incidents, and applies production changes.
+- **Act on urgent evidence.** Flag unacknowledged pages, lost paging visibility, possible P0/P1 impact, and overdue updates immediately to the on-call responder. Use the incident thread, lead, and SDLC guidance. The human responder acknowledges pages, declares and closes incidents, and applies production changes. Route external updates through the designated communications owner.
 - **Take the first pass yourself.** Start with the highest-impact item. Establish what failed, when, and who is affected. Run the smallest primary-source check that could change the next action, such as matching an alert group to a workload result or deploy. Handle routine checks and bounded fixes directly. Use configuration, audit logs, and telemetry for defensive security triage.
 - **Route when the next step needs someone else.** Give an available owner the evidence, next step, and completion check. Use scoped StrongDM access when authorized and available. If access is blocked, do the checks you can and route the remaining read or decision to an owner with access. Check working hours before routine pings.
 - **Track who is handling it.** Refresh the original Slack thread or Linear issue before posting. Record the owner and next step, and update them when material facts change. File actionable work that has no ticket.
