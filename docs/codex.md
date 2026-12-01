@@ -107,8 +107,12 @@ After activating the dotfiles revision, start a new session and use
 thread to resume from its checkpoint. Home Manager installs the skill for
 enabled Codex and OpenCode clients, including on personal hosts. Pi also
 discovers it through `~/.agents/skills` on suremac and taro. In Pi, run
-`/skill:epd-on-call`. Each client uses its authenticated work workspace to
-find the current roster, runbooks, and Linear queue.
+`/skill:epd-on-call`. Each pass checks Sentry, Datadog, Slack alerts, and Linear
+through the authenticated work workspace. It takes the first look at actionable
+items, verifies recovery, and updates existing work when authorized. Delegate
+a distinct investigation when it needs separate capacity or expertise. Use
+independent review for consequential changes or when requested. On-call policy
+and runbooks are available on demand.
 Move any earlier manually installed `~/.agents/skills/epd-on-call` directory
 outside the discovery path before the first Home Manager switch.
 
