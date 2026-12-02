@@ -1,4 +1,3 @@
-use std::env;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -77,10 +76,15 @@ fn github_credentials_are_scoped_to_nix_flake_operations() {
         r#"{"canonical_locks":["flake.lock"]}"#,
     )
     .unwrap();
-    run(&repo, "git", &["init", "-q"]);
-    commit(&repo);
-
     let scripts = [
+        (
+            "git",
+            r#"#!/bin/sh
+test "$*" = 'ls-files --deduplicate -z' || exit 1
+test "$NIX_CONFIG" = "$ORIGINAL_NIX_CONFIG" || exit 1
+printf 'flake.nix\000flake.lock\000maintenance/policy.json\000'
+"#,
+        ),
         (
             "gh",
             r#"#!/bin/sh
@@ -109,12 +113,6 @@ fi
         fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
     }
 
-    let path = env::join_paths(
-        [bin]
-            .into_iter()
-            .chain(env::split_paths(&env::var_os("PATH").unwrap())),
-    )
-    .unwrap();
     let existing = "extra-access-tokens = gitlab.example=existing";
     for (explicit, logged_in, token, invoked_gh) in [
         (None, "yes", Some("fixture.keyring-token"), true),
@@ -141,8 +139,9 @@ fi
         command
             .current_dir(&repo)
             .env("DOTFILES_REPO_ROOT", &repo)
-            .env("PATH", &path)
+            .env("PATH", &bin)
             .env("NIX_CONFIG", existing)
+            .env("ORIGINAL_NIX_CONFIG", existing)
             .env("EXPECTED_NIX_CONFIG", expected)
             .env("FLAKE_UPDATE_COOLDOWN_INPUTS", "pi")
             .env("CALLS", &calls)
