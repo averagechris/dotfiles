@@ -114,16 +114,16 @@ enabled Codex and OpenCode clients, including on personal hosts. Pi also
 discovers it through `~/.agents/skills` on suremac and taro. In Pi, run
 `/skill:epd-on-call`. Each pass starts with PagerDuty pages and active incidents
 before checking Slack, Sentry, Datadog, and Linear. Investigate directly within
-read-only access and draft updates by default. With authorization, advance the queue or delegate a
-distinct investigation that needs separate capacity or expertise. Use independent
-review for consequential changes or when requested. Check the existing ticket
-and thread before contacting an owner. Link the Linear ticket in the handoff
-ask. Update the ticket description with material changes to evidence, ownership,
-or the next action. Comments can notify subscribers or post to synced Slack
-threads. Keep routine progress in the agent session. After
-handoff, contact the former owner only if they still have an action or asked
-for updates. Escalate unacknowledged pages immediately and carry the responder
-and next update deadline for each active incident into the checkpoint.
+authorized access and keep routine triage private. Under the
+[coworker outreach rule](../flakes/hm-modules/modules/opencode/skills/epd-on-call/SKILL.md#coworker-outreach),
+the parent verifies current ownership and an active destination account, then
+gets approval for the specific ask. A former employee in an old ticket stays
+out of the handoff even if their profile still resolves. Subagents return
+findings and drafts to the parent. Draft new Linear issues by default and
+account for indirect notifications before writing. Use independent review for
+consequential changes or when requested. Escalate unacknowledged pages
+immediately through the incident runbook and carry the responder and next
+update deadline into the checkpoint.
 Move any earlier manually installed `~/.agents/skills/epd-on-call` directory
 outside the discovery path before the first Home Manager switch.
 

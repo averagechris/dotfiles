@@ -72,7 +72,8 @@ Review is read-only. Do not edit files, leave comments, post to a forge, commit,
 push, or mutate external systems.
 
 Return findings in the agent session. Give delegated findings to the parent
-agent for consolidation before any authorized posting. Apply
+agent for consolidation. The parent handles any authorized outreach under the
+[coworker outreach rule](../epd-on-call/SKILL.md#coworker-outreach). Apply
 `impactful-writing` when returning the review directly to the user. Delegated
 findings stay plain and compact. For each finding, give the severity,
 location, reachable path, evidence, consequence, and a fix direction only when
