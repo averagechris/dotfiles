@@ -31,6 +31,13 @@ nix run .#update-flakes -- --check
 nix run .#update-flakes
 ```
 
+For GitHub flake inputs, the updater passes credentials to Nix for lock updates
+and cooldown lookups. It uses `GH_TOKEN`, then `GITHUB_TOKEN`, then the existing
+`gh` login for `github.com` when `gh` is on PATH. Nix keeps any GitHub token
+already set in its configuration. With no credential available, the updater
+uses Nix's normal unauthenticated fetches. The updater adds credentials only
+to the child process configuration for flake operations.
+
 By default, the updater handles both flake inputs and manifest-enrolled manual
 packages. Use these flags to change scope:
 
