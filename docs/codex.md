@@ -102,7 +102,9 @@ and the approval can be attached to the reviewed commit. Substantive taste,
 architecture choices, and requests for stronger guarantees beyond the PR's
 agreed scope go to the user's recap. A verified failure can qualify for a
 comment when the PR breaks a promise or existing requirement or materially
-increases an existing risk. "Just list them" and "draft only" keep the pass
+increases an existing risk. Consolidate reviewer findings before posting. Use
+PR threads for specific findings and evidence that resolves them. Keep routine
+progress in the agent session. "Just list them" and "draft only" keep the pass
 read-only.
 
 After activating the dotfiles revision, start a new session and use
@@ -114,8 +116,14 @@ discovers it through `~/.agents/skills` on suremac and taro. In Pi, run
 before checking Slack, Sentry, Datadog, and Linear. Investigate directly within
 read-only access and draft updates by default. With authorization, advance the queue or delegate a
 distinct investigation that needs separate capacity or expertise. Use independent
-review for consequential changes or when requested. Carry the responder and next
-update deadline for each active incident into the checkpoint.
+review for consequential changes or when requested. Check the existing ticket
+and thread before contacting an owner. Link the Linear ticket in the handoff
+ask. Update the ticket description with material changes to evidence, ownership,
+or the next action. Comments can notify subscribers or post to synced Slack
+threads. Keep routine progress in the agent session. After
+handoff, contact the former owner only if they still have an action or asked
+for updates. Escalate unacknowledged pages immediately and carry the responder
+and next update deadline for each active incident into the checkpoint.
 Move any earlier manually installed `~/.agents/skills/epd-on-call` directory
 outside the discovery path before the first Home Manager switch.
 

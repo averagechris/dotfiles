@@ -71,8 +71,10 @@ Questions are not defects. No findings is a valid result.
 Review is read-only. Do not edit files, leave comments, post to a forge, commit,
 push, or mutate external systems.
 
-Apply `impactful-writing` when returning the review directly to the user.
-Delegated findings stay plain and compact. For each finding, give the severity,
+Return findings in the agent session. Give delegated findings to the parent
+agent for consolidation before any authorized posting. Apply
+`impactful-writing` when returning the review directly to the user. Delegated
+findings stay plain and compact. For each finding, give the severity,
 location, reachable path, evidence, consequence, and a fix direction only when
 it is justified. Do not repeat findings in a summary. Include the overall intent
 or scope only when it helps the reader understand the result.
