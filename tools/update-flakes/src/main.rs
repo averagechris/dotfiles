@@ -3,7 +3,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::env;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{ErrorKind, Write};
 use std::os::unix::ffi::OsStrExt;
@@ -315,9 +315,10 @@ fn update_all_flakes(repo_root: &Path, config: &Config) -> Result<(), Box<dyn st
         })
         .collect::<Result<Vec<_>, _>>()?;
 
+    let nix_config = github_flake_config();
     for lock in &locks {
         let directory = lock.parent().expect("validated relative lockfile");
-        update_flake(snapshot.path(), directory, config)?;
+        update_flake(snapshot.path(), directory, config, nix_config.as_deref())?;
     }
     println!();
 
@@ -349,6 +350,50 @@ fn update_all_flakes(repo_root: &Path, config: &Config) -> Result<(), Box<dyn st
         }
     }
     Ok(())
+}
+
+fn github_flake_config() -> Option<OsString> {
+    let token = ["GH_TOKEN", "GITHUB_TOKEN"]
+        .into_iter()
+        .filter_map(|name| env::var(name).ok())
+        .find_map(github_token)
+        .or_else(|| {
+            // Keep gh output private, including errors. A local gh login is optional.
+            let output = Command::new("gh")
+                .args(["auth", "token", "--hostname", "github.com"])
+                .env_remove("GH_TOKEN")
+                .env_remove("GITHUB_TOKEN")
+                .output()
+                .ok()?;
+            if !output.status.success() {
+                return None;
+            }
+            github_token(String::from_utf8(output.stdout).ok()?)
+        })?;
+    let mut config = env::var_os("NIX_CONFIG").unwrap_or_default();
+    // Nix merges extra-access-tokens without replacing a configured token.
+    config.push(format!("\nextra-access-tokens = github.com={token}\n"));
+    Some(config)
+}
+
+fn github_token(token: String) -> Option<String> {
+    let token = token.trim();
+    if token.is_empty()
+        || !token
+            .bytes()
+            .all(|byte| byte.is_ascii_graphic() && !matches!(byte, b'#' | b'\\'))
+    {
+        return None;
+    }
+    Some(token.to_owned())
+}
+
+fn flake_nix(nix_config: Option<&OsStr>) -> Command {
+    let mut command = Command::new("nix");
+    if let Some(nix_config) = nix_config {
+        command.env("NIX_CONFIG", nix_config);
+    }
+    command
 }
 
 fn read_lock(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
@@ -415,6 +460,7 @@ fn update_flake(
     snapshot: &Path,
     directory: &Path,
     config: &Config,
+    nix_config: Option<&OsStr>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let flake_path = snapshot.join(directory);
     let flake_name = if directory.as_os_str().is_empty() {
@@ -441,7 +487,7 @@ fn update_flake(
         for input in list_updateable_inputs(&lock_path)? {
             if config.cooldown_inputs.contains(&input) {
                 has_cooldown_input = true;
-                if input_passes_cooldown(&flake_name, &flake_path, &input, config)? {
+                if input_passes_cooldown(&flake_name, &flake_path, &input, config, nix_config)? {
                     update_inputs.push(input);
                 }
             } else {
@@ -479,7 +525,7 @@ fn update_flake(
         "--output-lock-file".to_string(),
         lock_path.display().to_string(),
     ]);
-    let mut command = Command::new("nix");
+    let mut command = flake_nix(nix_config);
     command.current_dir(snapshot).args(&args);
     if config.show_output {
         let status = command.status()?;
@@ -576,6 +622,7 @@ fn input_passes_cooldown(
     flake_path: &Path,
     input_name: &str,
     config: &Config,
+    nix_config: Option<&OsStr>,
 ) -> Result<bool, Box<dyn std::error::Error>> {
     let Some(input_ref) = input_ref_from_lock(&flake_path.join("flake.lock"), input_name)? else {
         log_warn(&format!(
@@ -585,7 +632,7 @@ fn input_passes_cooldown(
     };
 
     let args = vec!["flake", "metadata", "--json", &input_ref];
-    let output = match run_capture("nix", &args) {
+    let output = match capture_command(flake_nix(nix_config).args(&args)) {
         Ok(output) => output,
         Err(_) => {
             log_warn(&format!(

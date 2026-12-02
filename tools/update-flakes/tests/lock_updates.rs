@@ -1,4 +1,6 @@
+use std::env;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -47,12 +49,122 @@ fn update(repo: &Path, check: bool) -> Output {
     command
         .current_dir(repo)
         .env("DOTFILES_REPO_ROOT", repo)
+        .env("GH_TOKEN", "fixture-local-token")
         .env("TMPDIR", repo.parent().unwrap().join("scratch ?"))
         .arg("--no-manual-packages");
     if check {
         command.arg("--check");
     }
     command.output().unwrap()
+}
+
+#[test]
+fn github_credentials_are_scoped_to_nix_flake_operations() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path().join("repo");
+    let bin = temp.path().join("bin");
+    let calls = temp.path().join("calls");
+    fs::create_dir_all(repo.join("maintenance")).unwrap();
+    fs::create_dir(&bin).unwrap();
+    fs::write(repo.join("flake.nix"), "{ outputs = { self }: {}; }").unwrap();
+    fs::write(
+        repo.join("flake.lock"),
+        r#"{"root":"root","nodes":{"root":{"inputs":{"pi":"pi"}},"pi":{"original":{"type":"github","owner":"fixture","repo":"pi"}}}}"#,
+    )
+    .unwrap();
+    fs::write(
+        repo.join("maintenance/policy.json"),
+        r#"{"canonical_locks":["flake.lock"]}"#,
+    )
+    .unwrap();
+    run(&repo, "git", &["init", "-q"]);
+    commit(&repo);
+
+    let scripts = [
+        (
+            "gh",
+            r#"#!/bin/sh
+test "$*" = 'auth token --hostname github.com' || exit 1
+printf 'gh\n' >> "$CALLS"
+test -z "${GH_TOKEN-}${GITHUB_TOKEN-}" || exit 1
+test "$GH_LOGGED_IN" = yes || exit 1
+printf 'fixture.keyring-token\n'
+"#,
+        ),
+        (
+            "nix",
+            r#"#!/bin/sh
+test "$NIX_CONFIG" = "$EXPECTED_NIX_CONFIG" || exit 1
+case "$*" in *fixture.keyring-token*|*fixture-env-token*) exit 1;; esac
+printf '%s %s\n' "$1" "$2" >> "$CALLS"
+if test "$2" = metadata; then
+    printf '{"locked":{"lastModified":0}}\n'
+fi
+"#,
+        ),
+    ];
+    for (name, script) in scripts {
+        let path = bin.join(name);
+        fs::write(&path, script).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    let path = env::join_paths(
+        [bin]
+            .into_iter()
+            .chain(env::split_paths(&env::var_os("PATH").unwrap())),
+    )
+    .unwrap();
+    let existing = "extra-access-tokens = gitlab.example=existing";
+    for (explicit, logged_in, token, invoked_gh) in [
+        (None, "yes", Some("fixture.keyring-token"), true),
+        (
+            Some("fixture-env-token"),
+            "yes",
+            Some("fixture-env-token"),
+            false,
+        ),
+        (
+            Some("fixture-env-token\ninvalid"),
+            "yes",
+            Some("fixture.keyring-token"),
+            true,
+        ),
+        (None, "no", None, true),
+    ] {
+        fs::write(&calls, "").unwrap();
+        let expected = match token {
+            Some(token) => format!("{existing}\nextra-access-tokens = github.com={token}\n"),
+            None => existing.to_string(),
+        };
+        let mut command = Command::new(env!("CARGO_BIN_EXE_update-flakes"));
+        command
+            .current_dir(&repo)
+            .env("DOTFILES_REPO_ROOT", &repo)
+            .env("PATH", &path)
+            .env("NIX_CONFIG", existing)
+            .env("EXPECTED_NIX_CONFIG", expected)
+            .env("FLAKE_UPDATE_COOLDOWN_INPUTS", "pi")
+            .env("CALLS", &calls)
+            .env("GH_LOGGED_IN", logged_in)
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .args(["--check", "--no-manual-packages"]);
+        if let Some(explicit) = explicit {
+            command.env("GH_TOKEN", explicit);
+        }
+        let output = command.output().unwrap();
+        for bytes in [&output.stdout, &output.stderr] {
+            assert!(!String::from_utf8_lossy(bytes).contains("fixture.keyring-token"));
+            assert!(!String::from_utf8_lossy(bytes).contains("fixture-env-token"));
+        }
+        assert_success(output);
+        let gh_call = if invoked_gh { "gh\n" } else { "" };
+        assert_eq!(
+            fs::read_to_string(&calls).unwrap(),
+            format!("{gh_call}flake metadata\nflake update\n")
+        );
+    }
 }
 
 #[test]
