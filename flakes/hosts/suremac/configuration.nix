@@ -663,6 +663,11 @@ in {
     programs.opencode.enable = true;
     dotfiles.opencode.explabsSubagentModels = explabsSubagentModels;
     programs.opencode.settings.references = opencodeReferences;
+    programs.opencode.settings.mcp.servers.slack = {
+      type = "remote";
+      url = "https://mcp.slack.com/mcp";
+      oauth.redirect_uri = "http://localhost:3118/callback";
+    };
     # Use Experiential Labs mainly for ablated models. Select it explicitly.
     # Use Codex directly or OpenRouter for routine work.
     programs.opencode.settings.providers.explabs = {

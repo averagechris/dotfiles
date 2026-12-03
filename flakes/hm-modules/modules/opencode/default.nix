@@ -158,11 +158,6 @@
     runtimeInputs = [pkgs.jq];
     text = builtins.readFile ./oconf.sh;
   };
-  managedJjWorkspaceExternalDirectories = lib.listToAttrs (map (group: {
-      name = "${group.path}/${group.workspaceDir}/**";
-      value = "allow";
-    })
-    config.dotfiles.jujutsu.workspaces.projectGroups);
 in {
   imports = [../agent-workflows.nix];
 
@@ -304,7 +299,14 @@ in {
         # managed CLI preferences and remove this note. Do not invent local
         # option machinery or point V2 at writable config in the Nix store.
 
-        settings = import ./settings.nix {inherit lib pkgs managedJjWorkspaceExternalDirectories;};
+        settings = let
+          sharedSettings = import ./settings.nix {inherit lib pkgs;};
+        in
+          sharedSettings
+          // {
+            # OpenCode uses the last matching rule. Hosts can override defaults.
+            permissions = lib.mkBefore sharedSettings.permissions;
+          };
       };
 
       # OpenCode registers built-in Explore before local plugins. Clone it here

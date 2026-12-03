@@ -240,7 +240,7 @@ so the check can read it in a sandbox.
 
 Run the opt-in runtime check with the built binary and the emitted Home Manager
 `opencode` directory, containing `opencode.json`, agents, skills, commands, and
-both local plugins:
+the direnv and Rust cache plugins:
 
 ```sh
 python3 flakes/hm-modules/modules/opencode/tests/runtime-v2.py \
@@ -248,14 +248,14 @@ python3 flakes/hm-modules/modules/opencode/tests/runtime-v2.py \
   /nix/store/<emitted-artifacts>/opencode
 ```
 
-The check requires Bash, jq, and direnv on `PATH`, and disabled MCP servers in
-the emitted config. It creates an isolated HOME and XDG tree under `TMPDIR`,
+The check requires Bash, jq, and direnv on `PATH` and disables MCP servers in
+its copied config. It creates an isolated HOME and XDG tree under `TMPDIR`,
 starts authenticated localhost servers on a temporary port, and stops them on
 exit. It retains request/response records and process logs at the printed path.
 It uses a local provider catalog fixture, makes no model completion calls, and
 does not read live credentials or activate Home Manager.
 
-The check waits until both repo-managed plugins report an active state, then
+The check waits for the direnv and Rust cache plugins to activate, then
 covers generated resource discovery, normalized permissions and
 Minion's subagent resource policy, effective shell cwd, real direnv allow/block
 behavior, the Rust environment override, cold `oconf` enumeration, and config
@@ -523,58 +523,23 @@ configured through `settings.agents.explore` to use
 parallel codebase research with a research-specific prompt and tool set; Tiny
 remains narrower and mechanical, while Luna handles bounded reasoned work.
 
-OpenCode normally prompts before any tool touches a path outside the project it
-was started in. To keep delegated coding work smooth without opening up entire
-project trees, the Home Manager module derives
-ordered `permissions` rules for the `external_directory` action from
-`dotfiles.jujutsu.workspaces.projectGroups`: each canonical managed workspace
-namespace (`<project-group>/<workspace-dir>/**`, such as `~/projects/ws/**` and
-on `suremac` also `~/sureapp/ws/**`) is trusted by default. This covers files
-created by `jj ws add` while preserving prompts for unrelated external
-directories.
+The shared configuration allows working directories and file paths outside
+the project. Coding agents can run shell and Python scripts from any working
+directory without a directory approval. This applies on every host that
+enables OpenCode.
 
-The same external-directory policy allows read/search access to package sources
-and build outputs under `/nix/store`, general temporary files under `/tmp` and
-`/private/tmp`, plus OpenCode's session-specific directories under
-`/var/folders/**/T/opencode` and `/private/var/folders/**/T/opencode`. The Nix
-store is immutable to normal users, so allowing the external path lets agents
-use OpenCode reads and searches or commands such as `rg` there without granting
-them a practical write path. Both temporary-path spellings are present because
-macOS canonicalizes `/tmp` and `/var` through `/private`; unrelated external
-directories continue to prompt.
+The shell rules ask before direct flagged deletion of the filesystem root,
+the current or parent directory, or the home directory. Cleanup of named
+subdirectories follows the normal allow rule. The rules also ask before
+common formatting, disk erase, macOS partitioning, block-device writes,
+and signature wipes. Common `sudo` and `doas` forms get the same check. The
+Plan agent retains its read-only tool policy.
 
-For Build, `orchestrator`, `minion`, `luna`, `tiny`, and `wise`, shell execution
-never asks for approval. Their shared policy starts with `"*": "allow"`; later
-rules only hard-deny commands that must not run. Direct reads of encrypted secret
-material with common text/search commands, privilege escalation (`sudo`, `doas`,
-`su`), and `mkfs*` remain denied. The separate read-only Plan agent policy is
-unchanged.
-
-Everything else inherits the catch-all allow, including `.env`/agenix/sops
-workflows, SSH and remote copies, deploys and switches, ownership and mode
-changes, `diskutil`/`dd`, process and service control, Git/jj/GitHub operations,
-and kubectl reads or mutations. This intentionally favors uninterrupted coding
-agent execution over approval prompts.
-
-Catastrophic recursive deletion is denied rather than prompted. The generated
-simple-glob rules cover `rm -rf`, `rm -fr`, and `rm -r` forms targeting `/`, the
-current or parent directory, `~`, `$HOME`, `/Users/chris`, or `/home/chris`, plus
-straightforward trailing-slash, descendant, and later-operand variants. Normal
-absolute cleanup such as `/tmp/cache` remains allowed; there is deliberately no
-blanket block on absolute deletion.
-
-These rules are guardrails, not an argument-aware shell sandbox. OpenCode's
-permission wildcards only support simple anchored `*` and `?` matching, so they
-cannot prove behavior involving quoting, expansions, command substitution,
-unusual option placement, symlinks, or every possible multi-operand spelling.
-In particular, a pattern that tried to recognize the literal shell source `/*`
-would also match every absolute path, so the policy does not add that broad deny.
-
-The old repeated prompts came from last-match-wins evaluation: narrower `ask`
-rules after the catch-all allow overrode it. OpenCode also scans compound shell
-commands component by component, so one asked component in an `&&` or `;`
-operation asked for the whole operation. Removing every coding-agent shell
-`ask` rule eliminates both prompt paths.
+OpenCode checks the command text it extracts from each compound shell call.
+The confirmation patterns cover recognizable literal commands. Shell scripts,
+Python bodies, expansions, and indirect invocations can perform operations
+the scanner cannot identify. Use Allow once for these prompts. Allow always can
+save a project rule as broad as `rm *` or `sudo *`. [OpenCode permissions](https://opencode.ai/v2/docs/permissions)
 
 Host-exposed browser automation follows the open default: `rdny` commands are
 allowed for Build agents unless they hit a later risky pattern.
@@ -602,7 +567,7 @@ does not match a command-specific `"just *": "allow"` rule. OpenCode saves and
 evaluates the full resource, including the assignment prefix. It does not
 normalize the resource to `just test ...`.
 
-The coding-agent shell catch-all currently allows the full env-prefixed resource.
+Coding agents allow env-prefixed commands by default.
 Plan agents deny shell commands by design. A policy can add an explicit rule for
 a known assignment and command shape, but OpenCode's `*` wildcard spans spaces.
 Broad patterns such as `*=* just *` can match unrelated command text. Environment
@@ -776,7 +741,7 @@ with interactive shells.
 
 ## MCP integrations
 
-All MCP servers are defined under `mcp.servers` in
+Shared MCP servers are defined under `mcp.servers` in
 `flakes/hm-modules/modules/opencode/settings.nix` and default to
 `disabled = true` unless explicitly turned on.
 
@@ -791,6 +756,7 @@ All MCP servers are defined under `mcp.servers` in
 | `notion` | remote | disabled | Hosted Notion MCP endpoint using OAuth |
 | `serena` | local | disabled | Launched via `uvx` from the upstream repository |
 | `sentry` | remote | disabled | Hosted Sentry MCP endpoint using OAuth |
+| `slack` | remote | enabled on `suremac` only | Slack's hosted MCP server requires a Slack app and a separate OAuth sign-in |
 
 Datadog uses the versioned `/v1/mcp` route. The former unstable route shuts
 down on December 15, 2026, per [EPD-20101](https://linear.app/sureapp/issue/EPD-20101/migrate-datadog-mcp-connections-to-the-stable-v1-endpoint).
@@ -812,6 +778,40 @@ other Datadog settings. The remote type is required for the override to parse.
 OpenCode reloads the writable config; check the loaded sources with
 `opencode debug config`. After activating the updated dotfiles, the override can
 be removed.
+
+### Slack on suremac
+
+OpenCode uses Slack's hosted MCP server. Use a workspace-approved Slack app
+with MCP and PKCE enabled. Slack accepts internal and Marketplace apps.
+In the app's OAuth settings, register
+`http://localhost:3118/callback` and configure the user scopes for the Slack
+tools you need. [Slack app setup](https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/#connect-to-other-harnesses) · [PKCE setup](https://docs.slack.dev/authentication/using-pkce/)
+
+On `suremac`, add the full server entry under `mcp.servers` in
+`~/.config/opencode/opencode.jsonc`. Replace the example client ID and list the
+app's approved user scopes in the space-delimited `scope` field. Set it
+explicitly because Slack advertises all supported scopes during discovery,
+including write scopes.
+
+```json
+"slack": {
+  "type": "remote",
+  "url": "https://mcp.slack.com/mcp",
+  "oauth": {
+    "client_id": "YOUR_SLACK_APP_CLIENT_ID",
+    "redirect_uri": "http://localhost:3118/callback",
+    "scope": "search:read.public channels:history"
+  }
+}
+```
+
+Run `opencode reload`, then `opencode mcp auth slack`. Approve access in Slack
+and confirm that `opencode mcp list` shows Slack as connected. The OAuth
+grant belongs to OpenCode, so authenticate even if Slack is already connected
+in Codex. Until the app's client ID is configured, Slack shows `needs
+authentication` and rejects OpenCode's attempt to register a client.
+OpenCode's native OAuth flow stores access and refresh tokens in its local
+SQLite credential database.
 
 ## Installed skills
 
