@@ -756,7 +756,7 @@ Shared MCP servers are defined under `mcp.servers` in
 | `notion` | remote | disabled | Hosted Notion MCP endpoint using OAuth |
 | `serena` | local | disabled | Launched via `uvx` from the upstream repository |
 | `sentry` | remote | disabled | Hosted Sentry MCP endpoint using OAuth |
-| `slack` | remote | enabled on `suremac` only | Slack's hosted MCP server requires a Slack app and a separate OAuth sign-in |
+| `slack` | local | enabled on `suremac` only | Read-only search and conversation history using a Stela Slack user token |
 
 Datadog uses the versioned `/v1/mcp` route. The former unstable route shuts
 down on December 15, 2026, per [EPD-20101](https://linear.app/sureapp/issue/EPD-20101/migrate-datadog-mcp-connections-to-the-stable-v1-endpoint).
@@ -781,37 +781,20 @@ be removed.
 
 ### Slack on suremac
 
-OpenCode uses Slack's hosted MCP server. Use a workspace-approved Slack app
-with MCP and PKCE enabled. Slack accepts internal and Marketplace apps.
-In the app's OAuth settings, register
-`http://localhost:3118/callback` and configure the user scopes for the Slack
-tools you need. [Slack app setup](https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/#connect-to-other-harnesses) · [PKCE setup](https://docs.slack.dev/authentication/using-pkce/)
+Home Manager starts the pinned [Slack MCP Server 1.3.0](https://github.com/korotovsky/slack-mcp-server/releases/tag/v1.3.0)
+over stdio. It exposes message search, channel history, and thread replies.
+Use channel IDs from search results for history and thread lookups. The
+launcher skips building the server's user and channel caches.
 
-On `suremac`, add the full server entry under `mcp.servers` in
-`~/.config/opencode/opencode.jsonc`. Replace the example client ID and list the
-app's approved user scopes in the space-delimited `scope` field. Set it
-explicitly because Slack advertises all supported scopes during discovery,
-including write scopes.
+Get a Slack user access token from [Stela](https://app.two.stela.cloud). In
+Keychain Access on `suremac`, add a password item to the **login** keychain
+named `org.dotfiles.opencode.slack-mcp`. Use your macOS short username as the
+account and the token as its password.
 
-```json
-"slack": {
-  "type": "remote",
-  "url": "https://mcp.slack.com/mcp",
-  "oauth": {
-    "client_id": "YOUR_SLACK_APP_CLIENT_ID",
-    "redirect_uri": "http://localhost:3118/callback",
-    "scope": "search:read.public channels:history"
-  }
-}
-```
-
-Run `opencode reload`, then `opencode mcp auth slack`. Approve access in Slack
-and confirm that `opencode mcp list` shows Slack as connected. The OAuth
-grant belongs to OpenCode, so authenticate even if Slack is already connected
-in Codex. Until the app's client ID is configured, Slack shows `needs
-authentication` and rejects OpenCode's attempt to register a client.
-OpenCode's native OAuth flow stores access and refresh tokens in its local
-SQLite credential database.
+The launcher reads the token from the Keychain and passes it to the MCP child
+process. Run `opencode reload` and then `opencode mcp list` to check the
+connection. Replace the Keychain item's value and reload after rotating the
+token.
 
 ## Installed skills
 
