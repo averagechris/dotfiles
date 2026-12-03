@@ -41,12 +41,15 @@
         echo "Add the Stela Slack user token to the login Keychain as org.dotfiles.opencode.slack-mcp." >&2
         exit 1
       fi
-      if [[ "$token" != xoxp-* || "$token" == *[![:alnum:]-]* ]]; then
+      if [[ ! "$token" =~ ^(xoxe\.)?xoxp-[A-Za-z0-9-]+$ ]]; then
         echo "The Keychain item must contain a Slack user access token." >&2
         exit 1
       fi
       export SLACK_MCP_XOXP_TOKEN="$token"
       export SLACK_MCP_LOG_LEVEL=error
+      # A name lookup can force a refresh even with --no-cache.
+      export SLACK_MCP_CHANNELS_CACHE=${slackMcpServer}/channels.json
+      export SLACK_MCP_USERS_CACHE=${slackMcpServer}/users.json
       cd ${slackMcpServer}
       exec ${slackMcpServer}/bin/slack-mcp-server --transport stdio --no-cache \
         --enabled-tools conversations_search_messages,conversations_history,conversations_replies

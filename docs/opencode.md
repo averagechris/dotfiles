@@ -783,8 +783,15 @@ be removed.
 
 Home Manager starts the pinned [Slack MCP Server 1.3.0](https://github.com/korotovsky/slack-mcp-server/releases/tag/v1.3.0)
 over stdio. It exposes message search, channel history, and thread replies.
-Use channel IDs from search results for history and thread lookups. The
-launcher skips building the server's user and channel caches.
+Use Slack search syntax such as `in:general` in `search_query`, then use channel
+IDs from the results for history and thread lookups. The server exposes
+read-only directory resources, skips preloading them, and keeps refreshed
+directory data in memory.
+
+If you previously set up the hosted Slack server, run `opencode mcp logout
+slack` while the old server is configured if you signed in through OpenCode.
+Remove its `mcp.servers.slack` entry from `~/.config/opencode/opencode.jsonc`
+so OpenCode uses the managed local server.
 
 Get a Slack user access token from [Stela](https://app.two.stela.cloud). In
 Keychain Access on `suremac`, add a password item to the **login** keychain
@@ -792,9 +799,9 @@ named `org.dotfiles.opencode.slack-mcp`. Use your macOS short username as the
 account and the token as its password.
 
 The launcher reads the token from the Keychain and passes it to the MCP child
-process. Run `opencode reload` and then `opencode mcp list` to check the
-connection. Replace the Keychain item's value and reload after rotating the
-token.
+process. macOS may ask you to let `security` read the item. Run `opencode reload`
+and then `opencode mcp list` to check the connection. Replace the Keychain
+item's value and reload after rotating the token.
 
 ## Installed skills
 
