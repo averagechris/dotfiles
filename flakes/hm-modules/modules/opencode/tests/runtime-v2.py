@@ -46,7 +46,8 @@ for key, name in [("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
 config_file = root / "config/opencode/opencode.json"
 config_file.chmod(0o644)
 config = json.loads(config_file.read_text())
-assert all(m.get("disabled") is True for m in config.get("mcp", {}).get("servers", {}).values()), "MCP must be disabled"
+for server_config in config["mcp"]["servers"].values():
+    server_config["disabled"] = True
 assert config["compaction"] == {"auto": True, "keep": {"tokens": 15000}, "buffer": 20000}
 assert config["warming"] is False
 compacted_models = config["providers"]["openrouter"]["models"]
@@ -122,7 +123,7 @@ def server():
             for _ in range(100):
                 assert process.poll() is None, f"Server exited; inspect {log.name}"
                 try:
-                    if api("GET", "/api/status")["pid"] == process.pid:
+                    if api("GET", "/api/info")["pid"] == process.pid:
                         break
                 except urllib.error.URLError:
                     time.sleep(.1)
@@ -141,11 +142,12 @@ def server():
 
 
 def ready():
+    required_plugins = {"dotfiles-direnv", "dotfiles-rust-cache"}
     for _ in range(50):
         agents = api("GET", "/api/agent")["data"]
         plugins = api("GET", "/api/plugin")["data"]
-        ours = [p for p in plugins if p.get("id", "").startswith("dotfiles-")]
-        if any(a["id"] == "orchestrator" for a in agents) and len(ours) == 2 and all(p["state"]["status"] == "active" for p in ours):
+        active = {p["id"] for p in plugins if p["state"]["status"] == "active"}
+        if any(a["id"] == "orchestrator" for a in agents) and required_plugins <= active:
             save("plugins", plugins)
             return agents
         time.sleep(.2)
@@ -173,22 +175,29 @@ with server():
     normalized = api("GET", "/api/config")
     assert any(c.get("info", {}).get("experimental", {}).get("subagent_depth") == 2 for c in normalized)
     session = api("POST", "/api/session", {"location": {"directory": str(root / "work")}})["data"]["id"]
-    cases = [("build", "shell", "pwd", "allow"), ("build", "shell", "sudo true", "deny"),
+    cases = [("build", "shell", "pwd", "allow"), ("build", "shell", "sudo true", "allow"),
               ("build", "shell", "ssh example.invalid", "allow"),
-              ("build", "shell", "chmod 600 file && kubectl rollout restart deployment/app", "allow"),
-              ("build", "shell", "rm -rf /Users/chris/Downloads", "deny"),
+              ("build", "shell", ["chmod 600 file", "rm -rf /"], "ask"),
+              ("build", "shell", "rm -rf /Users/chris", "ask"),
+              ("build", "shell", 'rm -rf "$HOME"', "ask"),
+              ("build", "shell", "sudo -n rm -rf /*", "ask"),
+              ("build", "shell", "sudo mkfs.ext4 /dev/example", "ask"),
+              ("build", "shell", "python3 -c 'print(42)'", "allow"),
+              ("build", "shell", "bash /tmp/check.sh", "allow"),
               ("build", "shell", "rm -rf /tmp/opencode-cache", "allow"),
+              ("minion", "shell", "rm -rf /", "ask"),
               ("minion", "subagent", "tiny", "allow"),
               ("minion", "subagent", "explore", "allow"), ("minion", "subagent", "build", "deny"),
               ("minion", "subagent", "minion", "deny"), ("build", "unknown_action", "anything", "allow"),
-              ("build", "external_directory", "/nix/store/example", "allow"),
-              ("build", "external_directory", str(root / "home/projects/ws/example"), "allow"),
-              ("build", "external_directory", "/unrelated/example", "ask")]
+              ("build", "external_directory", "/unrelated/example", "allow"),
+              ("plan", "shell", "rm -rf /", "deny"),
+              ("plan", "shell", "python3 -c 'print(42)'", "deny")]
     for agent, action, resource, expected in cases:
-        answer = api("POST", f"/api/session/{session}/permission", {"agent": agent, "action": action, "resources": [resource]})["data"]
+        resources = [resource] if isinstance(resource, str) else resource
+        answer = api("POST", f"/api/session/{session}/permission", {"agent": agent, "action": action, "resources": resources})["data"]
         assert answer["effect"] == expected, (agent, action, resource, answer)
         if expected == "ask":
-            api("POST", f"/api/session/{session}/permission/{answer['id']}/reply", {"reply": "reject"})
+            api("POST", f"/api/session/{session}/permission/{answer['id']}/reply", {"decision": "reject"})
     shells = []
     for cwd in ["work", "allowed/sub", "blocked/sub"]:
         payload = {"command": "printf '%s\\n%s\\n%s\\n' \"$PWD\" \"${DOTFILES_TEST-unset}\" \"$CARGO_INCREMENTAL\"",

@@ -1,6 +1,5 @@
 {
   lib,
-  managedJjWorkspaceExternalDirectories,
   pkgs,
 }: let
   compactionInputLimit = 370000;
@@ -31,6 +30,71 @@
       exec npx "$@"
     '';
   };
+  # The shell scanner supplies command text. Match common literal spellings
+  # of destructive operations while leaving routine recursive cleanup alone.
+  protectedRemovalTargets =
+    lib.concatMap (target: [target "'${target}'" ''"${target}"'']) [
+      "/"
+      "//"
+      "///"
+      "/.."
+      "."
+      "./"
+      ".//"
+      ".."
+      "../"
+      "./.."
+      "/Users/chris"
+      "/Users/chris/"
+      "/home/chris"
+      "/home/chris/"
+    ]
+    ++ lib.concatMap (target: [target ''"${target}"'' ''"${target}/"'']) [
+      "$PWD"
+      "$HOME"
+      "\${PWD}"
+      "\${HOME}"
+    ]
+    ++ [
+      "~"
+      "~/"
+      "~/.."
+      "$PWD/"
+      "$HOME/"
+      # OpenCode cannot escape a literal *. Match /* and one-character paths
+      # directly under / without matching one-character workspace paths.
+      "/?"
+    ];
+  removalPatterns = map (target: "rm -* ${target} *") protectedRemovalTargets;
+  destructiveShellPatterns =
+    removalPatterns
+    ++ [
+      "mkfs *"
+      "mkfs.*"
+      "newfs *"
+      "newfs_*"
+      "diskutil eraseDisk *"
+      "diskutil eraseVolume *"
+      "diskutil partitionDisk *"
+      "diskutil zeroDisk *"
+      "diskutil secureErase *"
+      "diskutil reformat *"
+      "diskutil apfs deleteContainer *"
+      "dd *of=/dev/disk*"
+      "dd *of=/dev/rdisk*"
+      "dd *of=/dev/sd*"
+      "dd *of=/dev/vd*"
+      "dd *of=/dev/nvme*"
+      "dd *of=/dev/mmcblk*"
+      "wipefs -a*"
+      "wipefs --all *"
+      "blkdiscard *"
+    ];
+  confirmDestructiveShell = map (resource: {
+    action = "shell";
+    effect = "ask";
+    inherit resource;
+  }) (lib.concatMap (prefix: map (pattern: "${prefix}${pattern}") destructiveShellPatterns) ["" "sudo " "sudo -* " "doas " "doas -* "]);
 in
   assert lib.assertMsg (compactionThreshold == 350000) "OpenCode compaction threshold must remain 350k tokens";
   assert lib.assertMsg (230000 < compactionThreshold) "230k-token OpenCode sessions must remain below automatic compaction"; {
@@ -60,24 +124,17 @@ in
       model = "openrouter/~openai/gpt-luna-latest#medium";
     };
 
-    # Managed jj workspaces and temporary files live outside the OpenCode
-    # process's project root. Trust the canonical workspace namespaces and common
-    # temp paths, including both macOS's visible and canonical path spellings.
-    # The Nix store is immutable to normal users and is useful build context, so
-    # allow agents to inspect package sources and outputs there without prompting.
+    # OpenCode checks cwd and directories inferred from a shell command
+    # separately from the command itself.
     permissions =
-      lib.mapAttrsToList (resource: effect: {
-        action = "external_directory";
-        inherit resource effect;
-      }) ({
-          "*" = "ask";
-          "/nix/store/**" = "allow";
-          "/tmp/**" = "allow";
-          "/private/tmp/**" = "allow";
-          "/var/folders/**/T/opencode/**" = "allow";
-          "/private/var/folders/**/T/opencode/**" = "allow";
+      [
+        {
+          action = "external_directory";
+          resource = "*";
+          effect = "allow";
         }
-        // managedJjWorkspaceExternalDirectories);
+      ]
+      ++ confirmDestructiveShell;
 
     # MCP Servers - External tool integrations
     mcp.servers = {

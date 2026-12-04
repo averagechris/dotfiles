@@ -361,7 +361,6 @@
           inherit (pkgs) lib;
           settings = import ./modules/opencode/settings.nix {
             inherit lib pkgs;
-            managedJjWorkspaceExternalDirectories = {};
           };
           agents = import ./modules/opencode/primary-agents.nix {
             agentSelectionPolicy = builtins.readFile ./modules/opencode/agent-selection-policy.md;
@@ -378,128 +377,56 @@
             builtins.head (lib.splitString terminator (builtins.elemAt (lib.splitString marker prompt) 1));
           permissions = blockAfter "permissions:\n" "\n---";
           taskPermissions = permissions;
-          bashPermissions = blockAfter "  # Rules are evaluated" "\n  - action: skill";
-          buildBashPermissions = bashPermissions buildPrompt;
-          permissionRules = lib.filter (rule: rule != null) (
-            map (chunk: let
-              lines = lib.splitString "\n" chunk;
-              resource = builtins.match ''[ ]*resource: "([^"]+)"'' (builtins.elemAt lines 0);
-              effect = builtins.match ''[ ]*effect: (allow|ask|deny)'' (builtins.elemAt lines 1);
-            in
-              if resource == null || effect == null
-              then null
-              else {
-                pattern = builtins.elemAt resource 0;
-                action = builtins.elemAt effect 0;
-              }) (lib.tail (lib.splitString "- action: shell\n" buildBashPermissions))
-          );
+          shellRules = lib.filter (rule: rule.action == "shell") settings.permissions;
           globMatches = pattern: command: let
             regex = lib.replaceStrings ["\\*" "\\?"] [".*" "."] (lib.escapeRegex pattern);
           in
-            builtins.match regex command != null;
+            builtins.match regex command
+            != null
+            || (lib.hasSuffix " *" pattern && builtins.match regex (command + " ") != null);
           permissionFor = command:
             lib.foldl' (
-              action: rule:
-                if globMatches rule.pattern command
-                then rule.action
-                else action
+              effect: rule:
+                if globMatches rule.resource command
+                then rule.effect
+                else effect
             )
-            null
-            permissionRules;
-          deletionCases = [
-            {
-              command = "rm -rf build";
-              expected = "allow";
-            }
-            {
-              command = "rm -rf /tmp/cache";
-              expected = "allow";
-            }
-            {
-              command = "rm -rf /var/log/example";
-              expected = "allow";
-            }
-            {
-              command = "rm -rf .";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf ../child";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf /";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf //";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf ///";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf .//";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf ~";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf ~/cache";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf $HOME/Library";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf /Users/chris/Downloads";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf /home/chris/Downloads";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf cache /Users/chris";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf cache ///";
-              expected = "deny";
-            }
-            {
-              command = "rm -rf cache .//";
-              expected = "deny";
-            }
-            {
-              command = "rm -fr cache $HOME/.cache";
-              expected = "deny";
-            }
-            {
-              command = "rm -r cache /home/chris/";
-              expected = "deny";
-            }
-            {
-              command = "ssh example.invalid";
-              expected = "allow";
-            }
-            {
-              command = "chmod 600 file";
-              expected = "allow";
-            }
-            {
-              command = "kubectl delete pod example";
-              expected = "allow";
-            }
-            {
-              command = "jj push";
-              expected = "allow";
-            }
-          ];
+            "allow"
+            shellRules;
+          shellCases = {
+            "python3 -c 'print(42)'" = "allow";
+            "bash /tmp/check.sh" = "allow";
+            "rm -rf build" = "allow";
+            "rm -rf /tmp/cache" = "allow";
+            "rm -rf ~/.cache/opencode-test" = "allow";
+            "rm -rf ../generated" = "allow";
+            "rm -f ./a" = "allow";
+            "rm -rf ." = "ask";
+            "rm -rf .//" = "ask";
+            "rm -rf .." = "ask";
+            "rm -rf /" = "ask";
+            "rm -rf // --no-preserve-root" = "ask";
+            "rm -rf '/'" = "ask";
+            "rm -rf /tmp/cache ///" = "ask";
+            "rm -fr cache ~ another" = "ask";
+            "rm -r /Users/chris/" = "ask";
+            "rm -rf \"/Users/chris\"" = "ask";
+            "rm -R $HOME" = "ask";
+            "rm -rf \"$PWD\"" = "ask";
+            "sudo -n rm -rf /*" = "ask";
+            "sudo rm -f -r /home/chris" = "ask";
+            "sudo mkfs.ext4 /dev/example" = "ask";
+            "diskutil eraseDisk APFS example /dev/example" = "ask";
+            "newfs_apfs /dev/example" = "ask";
+            "dd if=image.iso of=/dev/sda" = "ask";
+            "dd if=image.iso of=/dev/null" = "allow";
+            "wipefs --all /dev/example" = "ask";
+            "sudo true" = "allow";
+            "ssh example.invalid" = "allow";
+            "chmod 600 file" = "allow";
+            "kubectl delete pod example" = "allow";
+            "jj push" = "allow";
+          };
           nestedDelegationPolicy = blockAfter "## Nested delegation\n\n" "\n## Review routing" agentSelectionPolicy;
           jjSkillRouting = blockAfter "## Jujutsu skill routing\n\n" "\n\n    Do not copy command manuals" orchestratorPrompt;
           frontmatter = blockAfter "---\n" "\n---";
@@ -582,20 +509,15 @@
           ];
           assert lib.hasInfix "exact Bay workspace path" orchestratorPrompt;
           assert lib.all (prompt: !(lib.hasInfix "## Jujutsu skill routing" prompt)) delegatedPrompts;
-          # All coding agents share the same open-by-default bash policy.
-          # With no opencode-specific override, `opencode run` remains allowed;
-          # discouraging it is solely handoff guidance in the policy above.
-          assert lib.all (prompt: bashPermissions prompt == buildBashPermissions) codingPrompts;
-          assert lib.hasInfix ''resource: "*"'' buildBashPermissions;
-          assert !(lib.hasInfix ''effect: ask'' buildBashPermissions);
-          assert !(lib.hasInfix ''"opencode run'' buildBashPermissions);
-          assert lib.hasInfix ''resource: "rm -rf /"'' buildBashPermissions;
-          assert lib.hasInfix ''resource: "rm -rf /Users/chris/*"'' buildBashPermissions;
-          assert lib.hasInfix ''resource: "rm -rf /home/chris/*"'' buildBashPermissions;
+          assert lib.all (prompt: !(lib.hasInfix "- action: shell" (permissions prompt))) codingPrompts;
           assert lib.all (prompt: !(lib.hasInfix "permission:" prompt) && !(lib.hasInfix "variant:" prompt) && !(lib.hasInfix "- action: bash" prompt) && !(lib.hasInfix "- action: task" prompt)) (codingPrompts ++ [agents.plan]);
-          # Exercise representative commands against the generated ordered
-          # rules, including later overrides and multi-operand guardrails.
-          assert lib.all (case: permissionFor case.command == case.expected) deletionCases;
+          assert builtins.head settings.permissions
+          == {
+            action = "external_directory";
+            resource = "*";
+            effect = "allow";
+          };
+          assert lib.all (command: permissionFor command == shellCases.${command}) (builtins.attrNames shellCases);
             pkgs.runCommand "opencode-agent-routing-test" {} ''
               mkdir -p $out
               touch $out/success
