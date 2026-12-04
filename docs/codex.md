@@ -95,18 +95,25 @@ never place decrypted material in Nix settings, prompt strings, or sources.
 
 Use `review-queue` with "catch me up on my review queue" to review direct
 GitHub requests across repositories, including drafts. It uses independent
-source-based reviews and opens a full scorecard for uncertain verdicts. A
-request to review the owner's queue authorizes clear, evidence-backed technical
-comments. Straightforward PRs are approved automatically when two independent
-source reviews meet the score thresholds, the final verdict has high confidence,
-and the approval can be attached to the reviewed commit. Substantive taste,
-architecture choices, and requests for stronger guarantees beyond the PR's
-agreed scope go to the user's recap. A verified failure can qualify for a
-comment when the PR breaks a promise or existing requirement or materially
-increases an existing risk. Consolidate reviewer findings before posting. Use
-PR threads for specific findings and evidence that resolves them. Keep routine
-progress in the agent session. "Just list them" and "draft only" keep the pass
-read-only.
+source-based reviews (2 seats by default, adding Carbon on higher risk or
+dissent) and opens a full scorecard for uncertain verdicts. A request to review
+the owner's queue authorizes clear, evidence-backed technical comments.
+Straightforward PRs are approved automatically when at least two independent
+source reviews find zero surviving parent-verified `Defect` or `Complexity`
+blockers, the final verdict has high confidence, and the approval can be
+attached to the reviewed commit. Numeric 0 to 100 scores remain visible for
+trend and comparison with shared anchors, but are taken with a grain of salt
+rather than acting as a rigid veto when a lower score lacks a verified,
+proportional blocker. Follow-up pushes run delta-only reviews with a cap of two
+automated comment-only reviews per PR, respecting explicit author pushback.
+Substantive taste, architecture choices, and requests for stronger guarantees
+beyond the PR's agreed scope go to the user's recap. A verified failure can
+qualify for a comment when the PR breaks a promise or existing requirement or
+materially increases an existing risk and the fix carries its complexity weight.
+Consolidate reviewer findings before posting and apply `impactful-writing` to
+keep comments short and free of em dashes or model headers. Use PR threads for
+specific findings and evidence that resolves them. Keep routine progress in the
+agent session. "Just list them" and "draft only" keep the pass read-only.
 
 After activating the dotfiles revision, start a new session and use
 `$epd-on-call` to run the first triage pass. Say "run another pass" in the same
@@ -136,26 +143,38 @@ Delegated tasks follow the same guidance. When a requested task model is
 unavailable, report which fallback actually ran.
 
 Use the shared `advisor-council` skill at consequential planning and
-implementation decisions and before marking substantial work ready. The default
-panel is Opus 5.5, GPT-6.2 Sol, and Gemini 4 Carbon, all at high effort. Use the
-reviewers the user requests. A full council adds every applicable seat.
+implementation decisions and before marking substantial work ready; skip it for
+PR descriptions, runbook prose, or small mechanical edits. Routine work starts
+with two seats (`Opus 5.5` for design fit and simplicity veto, and `GPT-6.2 Sol`
+for reachable failure paths and test integrity), adding `Gemini 4 Carbon` for
+security, infra/Terraform, cross-repo work, or 1-vs-1 dissent. Use the reviewers
+the user requests; a full council adds every applicable seat for a single pass.
 
-Two independent models must review the final implementation before code is
-ready unless the user explicitly asks for a single reviewer for signoff. Verify
-substantive findings before signoff. When more than three rounds are needed,
-continue only if the preceding round verified a consequential fix.
-
-Before the panel proactively seeks the user's attention, ask every available
-reviewer assigned to that decision whether it would change the outcome.
-Escalate only when at least one reviewer votes yes and every available
-reviewer assigned to the decision agrees. Ordinary task updates report
-blockers, dissent, and unavailable reviewers. The skill defines how to stop a
-review and report its outcome. [Advisor council skill](../flakes/hm-modules/modules/opencode/skills/advisor-council/SKILL.md)
+Two independent models must review the final implementation before substantial
+code is ready unless the user explicitly asks for a single reviewer for signoff.
+The parent owns severity: verify reachability, scope, and complexity weight
+before acting on a blocker, treat `Complexity` findings on equal footing with
+`Defect` findings, and take numeric scores with a grain of salt when a low score
+is not backed by a verified blocker. Rounds default to two (Round 2 delta-only)
+with no hard maximum: Round 3 runs autonomously only for a parent-verified
+blocker, and Round 4 or later requires a short 3-line check-in with the user.
+Prose edits never reset code signoff. Escalate genuine human decisions directly
+in a short, plain-English update without play-by-play reviewer tallies or a
+unanimous escalation vote. The skill defines how to stop a review and report its
+outcome. [Advisor council skill](../flakes/hm-modules/modules/opencode/skills/advisor-council/SKILL.md)
 
 OpenCode can also call the optional Daybreak Blue seat through Codex CLI for
 defensive reviews. See [OpenCode security reviews](opencode.md#defensive-security-reviews).
-The skill's bundled OpenRouter runner uses the executor's exported key or the local
-agenix key, with an isolated OpenCode session and tools denied. Keep the runner
+Inside T3 Code on any host, every council seat (both Codex and OpenCode) and
+subagent runs through T3 `delegate_task` rather than `review.sh`, `opencode run`,
+or native subagent tools (with `review-daybreak.sh` only if T3 cannot select
+Daybreak Blue). Outside T3 (direct Codex or Codex Cloud), the bundled OpenRouter
+runner detects the current `jj` or `git` checkout by default (or accepts
+`--source <dir>`) and runs OpenCode with your normal configured rules and tools
+so seats can inspect diffs, callers, and checks directly; pass `--no-source` for
+excerpt-only or smoke-test runs in an isolated scratch directory with tools
+denied. The runner uses the executor's exported key or the local agenix key.
+Keep the runner
 in a managed background process so slower reviews can finish while other seats
 work. It reports progress and failures on stderr and writes the completed
 review to stdout. Routing follows

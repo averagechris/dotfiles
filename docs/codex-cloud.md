@@ -50,7 +50,7 @@ runner preserves standard HTTP proxy and CA environment variables. Verify that
 the proxy substitutes the key for OpenCode in a fresh task before sharing work:
 
 ```sh
-bash "$HOME/.agents/skills/advisor-council/scripts/review.sh" \
+bash "$HOME/.agents/skills/advisor-council/scripts/review.sh" --no-source \
   'openrouter/google/gemini-4-carbon#high' 'Reply with COUNCIL OK.'
 ```
 
