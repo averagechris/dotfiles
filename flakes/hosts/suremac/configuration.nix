@@ -517,7 +517,21 @@ in {
       AddKeysToAgent yes
   '';
 
-  home-manager.users.chris = hmArgs @ {pkgs, ...}: {
+  home-manager.users.chris = hmArgs @ {pkgs, ...}: let
+    tools = builtins.sort (a: b: a.name < b.name) (
+      builtins.filter (tool: !(builtins.elem tool.name ["gander" "ctx" "showboat"]))
+      hmArgs.config.dotfiles.opencode.agentTools
+    );
+    toolNote = tool:
+      "- `${tool.name}`" + lib.optionalString (tool.description != null) ": ${tool.description}";
+    cliInstructions = ''
+      ## Installed CLI tools on suremac
+
+      ${lib.concatMapStringsSep "\n" toolNote tools}
+
+      Project dev shells may provide additional tools.
+    '';
+  in {
     home.stateVersion = "26.05";
     home.packages = with pkgs; [
       kubernetes-helm
@@ -536,6 +550,14 @@ in {
       # the server password in T3's separate secret store for rollback.
       providerInstances.opencode.config = {
         serverUrl = "";
+      };
+      providerInstances.claudeAgent = {
+        driver = "claudeAgent";
+        enabled = true;
+        config = {
+          enabled = true;
+          binaryPath = lib.getExe hmArgs.config.programs.claude-code.finalPackage;
+        };
       };
       defaultThreadEnvMode = "worktree";
       idleCompaction = "beforeCacheExpires";
@@ -631,20 +653,7 @@ in {
     ];
     dotfiles.codex = {
       enable = true;
-      extraInstructions = let
-        tools = builtins.sort (a: b: a.name < b.name) (
-          builtins.filter (tool: !(builtins.elem tool.name ["gander" "ctx" "showboat"]))
-          hmArgs.config.dotfiles.opencode.agentTools
-        );
-        toolNote = tool:
-          "- `${tool.name}`" + lib.optionalString (tool.description != null) ": ${tool.description}";
-      in ''
-        ## Installed CLI tools on suremac
-
-        ${lib.concatMapStringsSep "\n" toolNote tools}
-
-        Project dev shells may provide additional tools.
-      '';
+      extraInstructions = cliInstructions;
       settings = {
         model = "gpt-6.2-sol";
         model_reasoning_effort = "medium";
@@ -657,6 +666,24 @@ in {
           enabled = true;
         };
       };
+    };
+    programs.claude-code = {
+      enable = true;
+      mutableSettings = true;
+      settings = {
+        model = "claude-opus-5-5";
+        modelSettings.claude-opus-5-5.effortLevel = "high";
+      };
+      context = lib.concatStringsSep "\n" [
+        (builtins.readFile "${inputs.hm-modules}/modules/agent-guidance.md")
+        ''
+          ## Model selection
+
+          Use Opus 5.5 at high effort by default. Honor explicit model and effort requests. State when a requested model is unavailable and which model ran instead.
+        ''
+        (builtins.readFile "${inputs.hm-modules}/modules/agent-environment.md")
+        cliInstructions
+      ];
     };
     # Reference only. Adoption requires a separate request after review and merge.
     xdg.configFile."grem/PREFERENCES.md".source = ./grem/PREFERENCES.md;

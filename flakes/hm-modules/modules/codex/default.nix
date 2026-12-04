@@ -42,11 +42,6 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    dotfiles.agentSkills = lib.mapAttrs (_: source: {
-      source = lib.mkDefault source;
-      targets = lib.mkDefault ["codex"];
-    }) (import ./skills.nix {inherit pkgs;});
-
     programs.codex = {
       enable = true;
       package = lib.mkDefault cfg.package;
@@ -55,6 +50,7 @@ in {
       context = lib.concatStringsSep "\n" [
         (builtins.readFile ../agent-guidance.md)
         (builtins.readFile ./AGENTS.md)
+        (builtins.readFile ../agent-environment.md)
         cfg.extraInstructions
       ];
     };

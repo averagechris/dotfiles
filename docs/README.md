@@ -3,6 +3,7 @@
 ## Configuration
 
 - [ChatGPT desktop](/docs/chatgpt-desktop.md) - Official Linux app on thorny, NixOS compatibility launcher, and one-command updates
+- [Claude Code](/docs/claude-code.md) - suremac CLI, T3 Code provider, shared skills, and Sure account sign-in
 - [anyrun](/docs/anyrun.md) - Anyrun launcher configuration and usage
 - [automated maintenance](/docs/automated-maintenance.md) - Opt-in Michi/Sol review, native GitHub evidence gates, contextual holds, issue-only Telegram alerts, and staged auto-merge provisioning
 - [audio](/docs/audio.md) - PipeWire/WirePlumber output priority, helper commands, and Eww controls

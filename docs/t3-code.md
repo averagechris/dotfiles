@@ -24,7 +24,11 @@ requires OpenCode 2.0.18 or newer for its OpenCode 2 integration. Authenticate
 OpenCode on each host before starting threads. Home Manager merges the provider
 settings into `~/.t3/userdata/settings.json` during activation.
 
-Codex and OpenCode threads can use the shared `review-queue` skill to review
+On `suremac`, Home Manager also enables the Claude provider with the pinned
+Claude Code CLI. Sign in with the Sure organization before starting a Claude
+thread. See [Claude Code on suremac](claude-code.md).
+
+Codex, OpenCode, and Claude threads can use the shared `review-queue` skill to review
 assigned GitHub PRs. The skill uses T3's inline HTML for clickable advisor
 scorecards when those tools are available. See the shared
 [review queue workflow](codex.md#shared-guidance-and-skills).

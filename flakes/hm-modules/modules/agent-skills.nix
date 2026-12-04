@@ -16,9 +16,9 @@
       };
 
       targets = lib.mkOption {
-        type = lib.types.listOf (lib.types.enum ["opencode" "codex"]);
+        type = lib.types.listOf (lib.types.enum ["opencode" "codex" "claude-code"]);
         default = ["opencode"];
-        description = "Clients that receive this skill when enabled; Codex is opt-in.";
+        description = "Clients that receive this skill when enabled.";
       };
 
       source = lib.mkOption {
@@ -84,7 +84,12 @@
       recursive = false;
     })
   (forTarget "codex");
-  anyClientEnabled = config.programs.opencode.enable || config.programs.codex.enable;
+  claudeSkillFiles = lib.mapAttrs' (name: _:
+    lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" {
+      source = renderedSkills.${name};
+    })
+  (forTarget "claude-code");
+  anyClientEnabled = config.programs.opencode.enable || config.programs.codex.enable || config.programs.claude-code.enable;
   bundleAssertions = lib.concatMap (bundleName: let
     bundle = bundles.${bundleName};
     audit = agentSkillsLib.auditBundle bundle;
@@ -173,5 +178,6 @@ in {
     })
     (lib.mkIf config.programs.opencode.enable {xdg.configFile = skillFiles;})
     (lib.mkIf config.programs.codex.enable {home.file = codexSkillFiles;})
+    (lib.mkIf config.programs.claude-code.enable {home.file = claudeSkillFiles;})
   ];
 }
