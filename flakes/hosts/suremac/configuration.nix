@@ -215,6 +215,7 @@ in {
   imports = [
     inputs.darwin-modules.darwinModules.colemak-dh
     inputs.darwin-modules.darwinModules.custom-sshd
+    inputs.darwin-modules.darwinModules.pq-ssh-kex
     ./self-update.nix
     ./maintenance-attestor.nix
   ];
@@ -238,6 +239,7 @@ in {
 
   dotfiles.colemakDh.enable = true;
   dotfiles.customSshd.enable = true;
+  dotfiles.pqSshKex.enable = true;
 
   age.secrets = {
     openrouter-api-key = {
