@@ -10,7 +10,7 @@
   };
   sharedGuidance = builtins.readFile ../../hm-modules/modules/agent-guidance.md;
   thornyGuidance = builtins.readFile ./michi/CODING.md;
-  codexSkills = import ../../hm-modules/modules/codex/skills.nix {inherit pkgs;};
+  codexSkills = import ../../hm-modules/modules/agent-research-skills.nix {inherit pkgs;};
   # Keep the personal service account's repository-only evidence playbooks.
   whySource = pkgs.runCommand "thorny-codex-why-source" {} ''
     mkdir -p "$out/references/sources"

@@ -224,15 +224,18 @@ of committing `.rayconfig` exports to this repository.
 Pi is installed through the minimal `programs.pi.enable = true` module; see
 [`docs/pi.md`](/docs/pi.md) for the package pinning and manual update policy.
 
+Home Manager also installs Claude Code with shared guidance and skills.
+See [Claude Code on suremac](claude-code.md) for defaults and Sure sign-in.
+
 OpenCode agents on `suremac` also get host-specific CLI tools, including
 `awscli2` as `aws` and `ctx` for local agent-history search. CircleCI tooling is
 not configured because work has migrated away from that service.
 
 ### T3 Code desktop
 
-Home Manager installs upstream stable T3 Code and points it at the host's
-OpenCode package. See [T3 Code](t3-code.md) for updates and migration from the
-previous fork build.
+Home Manager installs upstream stable T3 Code and enables the host's OpenCode
+and Claude Code providers. See [T3 Code](t3-code.md) for updates and migration
+from the previous fork build.
 
 The Datadog Pup CLI is installed in Home Manager as `pup` and exposed to
 OpenCode agents as a host-specific Datadog tool. `suremac` also installs the

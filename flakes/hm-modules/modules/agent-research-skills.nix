@@ -1,7 +1,7 @@
 {pkgs}: let
   inherit (pkgs) lib;
-  howDirectory = ../opencode/skills/how;
-  whyDirectory = ../opencode/skills/why;
+  howDirectory = ./opencode/skills/how;
+  whyDirectory = ./opencode/skills/why;
   # Fail on source drift instead of silently retaining obsolete client guidance.
   replaceChecked = from: to: text:
     assert lib.all (fragment: lib.hasInfix fragment text) from;
@@ -11,8 +11,8 @@
       "When breadth or residual uncertainty makes delegation worthwhile, load `subagent-selection` and use focused Explore agents. Split only distinct research angles that can run independently. For example, a broad rate-limiter question might separate state management, request enforcement, and configuration or metrics."
       "Apply the [architectural critique rubric](references/architectural-critique-rubric.md) to the actual code. When an independent view would add signal, load `subagent-selection` and use one focused reviewer with the [critic prompt template](references/critic-prompt-template.md). Give it the explanation, relevant paths, and rubric. A reviewer is optional, not a panel."
     ] [
-      "When independent research would help and delegation is available, split distinct questions across focused Codex subagents according to the routing guidance in AGENTS.md. For example, a broad rate-limiter question might separate state management, request enforcement, and configuration or metrics."
-      "Apply the [architectural critique rubric](references/architectural-critique-rubric.md) to the actual code. When an independent view would add signal and delegation is available, ask one focused Codex subagent for a review according to the routing guidance in AGENTS.md. Give it the explanation, relevant paths, and rubric. A reviewer is optional, not a panel."
+      "When independent research would help and delegation is available, split distinct questions across focused subagents according to your agent's routing guidance. For example, a broad rate-limiter question might separate state management, request enforcement, and configuration or metrics."
+      "Apply the [architectural critique rubric](references/architectural-critique-rubric.md) to the actual code. When an independent view would add signal and delegation is available, ask one focused subagent for a review according to your agent's routing guidance. Give it the explanation, relevant paths, and rubric. A reviewer is optional, not a panel."
     ] (builtins.readFile (howDirectory + "/SKILL.md"));
   whyText =
     replaceChecked [
@@ -20,8 +20,8 @@
       "load `subagent-selection` and give one read-only synthesizer:"
       "Use agent history only after normal searches or to recover missing links, and verify its leads against a first-class source."
     ] [
-      "when delegation is available, assign focused, non-overlapping research to Codex subagents according to the routing guidance in AGENTS.md. Each investigator stays read-only and receives:"
-      "when delegation is available, assign one read-only Codex subagent as synthesizer according to the routing guidance in AGENTS.md:"
+      "when delegation is available, assign focused, non-overlapping research to subagents according to your agent's routing guidance. Each investigator stays read-only and receives:"
+      "when delegation is available, assign one read-only subagent as synthesizer according to your agent's routing guidance:"
       "Use available session history only after normal searches or to recover missing links, and verify its leads against a first-class source."
     ] (builtins.readFile (whyDirectory + "/SKILL.md"));
   investigatorText =

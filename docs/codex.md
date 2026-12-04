@@ -42,34 +42,35 @@ agents ask Chris to run `pup auth login` and then retry. Browser use remains
 available for tasks that specifically need the Datadog UI.
 Home Manager combines these files and `extraInstructions` into the global
 `AGENTS.md`. The shared skills carry topic-specific workflows and use the same
-sources in both clients. Their detailed teaching, writing, testing, and discovery
+sources across clients. Their detailed teaching, writing, testing, and discovery
 guidance is retained. `teach` shapes the explanation, `how` investigates mechanics,
-and `why` investigates rationale and history. All three deploy with the Codex
-module. Project discovery uses optional helper skills when available.
+and `why` investigates rationale and history. Project discovery uses optional
+helper skills when available.
 
 `modules/agent-workflows.nix` registers ten portable skills independently of
 OpenCode: advisor-council, conventional-commits, test-curation, teach, project-map,
 review-queue, epd-on-call, impactful-writing, technical-writing, and rust-cargo.
 Their source directories remain under `modules/opencode/skills/`. Both clients consume the
-same rendered sources. The registry retains strict patches, additive host
+same rendered sources, as does [Claude Code](claude-code.md) on suremac.
+The registry retains strict patches, additive host
 instructions, full companion directories, and bundle audits.
 
-The Codex module also registers `how` and `why`, bringing its default set to twelve.
-`modules/codex/skills.nix` adapts their existing OpenCode sources with checked
-replacements. It uses available Codex delegation and session-history tools,
-retains the evidence standards and complete reference directories, and leaves
-OpenCode's named-agent routing intact. Workstation source playbooks remain
-available when relevant tools and evidence exist.
+`modules/agent-workflows.nix` also registers `how` and `why` for Codex and Claude
+Code, bringing their default sets to twelve. `modules/agent-research-skills.nix`
+adapts their OpenCode sources with checked replacements. The adapted skills use
+available delegation and session-history tools and keep the reference
+directories and evidence standards. OpenCode uses its own named-agent routing.
 
 The [initial migration](https://github.com/averagechris/dotfiles/pull/25)
 intentionally limited the shared set to portable workflows, but retained
 `teach`'s references to the excluded helpers. That left an incomplete teaching
 workflow. The [later Thorny port](https://github.com/averagechris/dotfiles/pull/46)
-adapted those helpers only for its personal service account. Those adaptations
-now live in the shared Codex module so workstations receive them too.
+adapted those helpers for its personal service account. The shared skill
+registry now deploys the adapted helpers to workstations.
 
 Every registry entry has a `targets` list. Existing registrations default to
-`["opencode"]`; portable registrations default to `["opencode" "codex"]`.
+`["opencode"]`; portable registrations default to
+`["opencode" "codex" "claude-code"]`.
 Each client receives its targets only while `programs.<client>.enable` is true.
 Codex skills deploy to `~/.agents/skills/<name>` using the current documented
 personal skill directory. OpenCode skills retain their existing XDG paths.
