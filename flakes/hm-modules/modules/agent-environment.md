@@ -1,6 +1,12 @@
+## Communication
+
+Use the `impactful-writing` skill for user-facing updates and GitHub comments. Lead with the decision or outcome in plain English using short, active sentences. Skip telegraphic, nominalized status paragraphs and play-by-play subagent tallies. Handle obvious, reversible work without asking; surface only calls that need the user's judgment.
+
 ## Advisor council
 
-Use the `advisor-council` skill before finalizing non-trivial work or when asked for an advisor or council.
+Use the `advisor-council` skill before finalizing consequential work or when asked for an advisor or council. Skip it for PR descriptions, runbook prose, or small mechanical edits.
+
+When running inside T3 Code (whenever `delegate_task` is available), launch every council seat and subagent through T3 `delegate_task` rather than native delegation, `review.sh`, `opencode run`, or `codex exec` (use `review-daybreak.sh` only if T3 cannot select Daybreak Blue). Use `review.sh` only when running Codex outside T3 Code.
 
 ## Project environment
 

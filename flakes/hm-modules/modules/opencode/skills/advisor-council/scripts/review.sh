@@ -2,7 +2,9 @@
 set -euo pipefail
 
 usage() {
-  echo 'Usage: review.sh [--zdr] [--deny-data-collection] openrouter/ORG/MODEL[#EFFORT] "PROMPT" [FILE ...]'
+  echo 'Usage: review.sh [--source DIRECTORY | --no-source] [--zdr] [--deny-data-collection] openrouter/ORG/MODEL[#EFFORT] "PROMPT" [FILE ...]'
+  echo '  --source DIRECTORY  Run OpenCode in DIRECTORY with your normal OpenCode rules (default: current jj or git repo root).'
+  echo '  --no-source         Run an excerpt-only review in an empty scratch directory with tools denied.'
 }
 
 die() {
@@ -11,8 +13,16 @@ die() {
 }
 
 routing='{}'
+source_dir=''
+no_source=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --source)
+      [[ $# -ge 2 && -n $2 ]] || die "--source requires a directory"
+      source_dir=$(CDPATH='' cd -P -- "$2" && pwd -P) || die "cannot open source directory $2"
+      shift
+      ;;
+    --no-source) no_source=1 ;;
     --zdr) routing=$(jq -c '.zdr = true' <<< "$routing") ;;
     --deny-data-collection) routing=$(jq -c '.data_collection = "deny"' <<< "$routing") ;;
     --help|-h) usage; exit 0 ;;
@@ -22,9 +32,23 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+if [[ $no_source -eq 1 && -n $source_dir ]]; then
+  die "cannot combine --source and --no-source"
+fi
+
 if [[ $# -lt 2 ]]; then
   usage >&2
   exit 2
+fi
+
+if [[ $no_source -eq 0 && -z $source_dir ]]; then
+  if repo_root=$(jj root 2>/dev/null) && [[ -n $repo_root ]]; then
+    source_dir=$(CDPATH='' cd -P -- "$repo_root" && pwd -P)
+  elif repo_root=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -n $repo_root ]]; then
+    source_dir=$(CDPATH='' cd -P -- "$repo_root" && pwd -P)
+  else
+    die "not inside a jj or git checkout; pass --source DIRECTORY or --no-source"
+  fi
 fi
 
 model=$1
@@ -44,20 +68,31 @@ if [[ -z $key && -r /run/agenix/openrouter-api-key ]]; then
 fi
 [[ -n $key ]] || die "set OPENROUTER_API_KEY for this executor"
 
+work=$(mktemp -d "${TMPDIR:-/tmp}/council-review.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/home" "$work/scratch"
+
 # A fixed title keeps OpenCode from sending the review prompt to a title model.
-args=(run --standalone --model "$model" --agent plan --title 'Advisor council review' --format json)
+args=(run --standalone --model "$model" --title 'Advisor council review' --format json)
+if [[ $no_source -eq 1 ]]; then
+  args+=(--agent plan)
+fi
 for file do
   [[ $file = /* ]] || file="$PWD/$file"
   [[ -f $file && -r $file ]] || die "cannot read attachment $file"
   args+=(--file "$file")
 done
 
-# Supply explicit reasoning variants when the clean catalog is behind.
-config=$(jq -cn --arg model "$model_id" --arg effort "$effort" --argjson routing "$routing" '
-  {
-    permission: {"*": "deny"},
-    permissions: [{action: "*", resource: "*", effect: "deny"}]
-  }
+# Supply explicit reasoning variants and provider routing overrides.
+# Leave normal OpenCode permissions untouched in source mode; deny tools only for --no-source.
+config=$(jq -cn --arg model "$model_id" --arg effort "$effort" --argjson routing "$routing" \
+  --argjson no_source "$no_source" '
+  (if $no_source == 1 then
+    {
+      permission: {"*": "deny"},
+      permissions: [{action: "*", resource: "*", effect: "deny"}]
+    }
+  else {} end)
   | if $effort != "" or $routing != {} then
       .providers.openrouter.models[$model] = (
         {modelID: $model}
@@ -69,36 +104,43 @@ config=$(jq -cn --arg model "$model_id" --arg effort "$effort" --argjson routing
       )
     else . end
 ')
-work=$(mktemp -d "${TMPDIR:-/tmp}/council-review.XXXXXXXX")
-trap 'rm -rf -- "$work"' EXIT
-mkdir "$work/home" "$work/scratch"
-cd "$work/scratch"
 
-# Keep proxy and certificate settings required by managed executors. Send
-# environment values over stdin so credentials stay out of process arguments.
-# shellcheck disable=SC2016
-run_opencode='
-  while IFS= read -r -d "" setting; do
-    if [[ -z $setting ]]; then exec opencode "$@"; fi
-    export "$setting"
-  done
-  exit 1
-'
 started=$SECONDS
 printf 'Council review: starting %s\n' "$model" >&2
-{
-  printf '%s\0' "OPENROUTER_API_KEY=$key"
-  for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY http_proxy https_proxy all_proxy no_proxy \
-    SSL_CERT_FILE SSL_CERT_DIR NODE_EXTRA_CA_CERTS; do
-    if [[ -n ${!name:-} ]]; then
-      printf '%s\0' "$name=${!name}"
-    fi
-  done
-  printf '\0%s' "$prompt"
-} |
-  env -i PATH="$PATH" HOME="$work/home" OPENCODE_CONFIG_CONTENT="$config" \
-    OPENCODE_DISABLE_PROJECT_CONFIG=1 bash -c "$run_opencode" \
-    bash "${args[@]}" |
+
+if [[ $no_source -eq 1 ]]; then
+  # Isolated excerpt-only run: clean HOME and tools denied, forwarding only proxy/TLS vars.
+  # shellcheck disable=SC2016
+  run_isolated='
+    while IFS= read -r -d "" setting; do
+      if [[ -z $setting ]]; then exec opencode "$@"; fi
+      export "$setting"
+    done
+    exit 1
+  '
+  cd "$work/scratch"
+  {
+    printf '%s\0' "OPENROUTER_API_KEY=$key"
+    for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY NO_PROXY http_proxy https_proxy all_proxy no_proxy \
+      SSL_CERT_FILE SSL_CERT_DIR NODE_EXTRA_CA_CERTS; do
+      if [[ -n ${!name:-} ]]; then
+        printf '%s\0' "$name=${!name}"
+      fi
+    done
+    printf '\0%s' "$prompt"
+  } |
+    env -i PATH="$PATH" HOME="$work/home" PWD="$PWD" OPENCODE_CONFIG_CONTENT="$config" \
+      OPENCODE_DISABLE_PROJECT_CONFIG=1 bash -c "$run_isolated" \
+      bash "${args[@]}"
+else
+  # Normal repo review: inherit the user's configured OpenCode rules, tools, and plugins.
+  cd "$source_dir"
+  if [[ $config != '{}' ]]; then
+    OPENROUTER_API_KEY="$key" OPENCODE_CONFIG_CONTENT="$config" opencode "${args[@]}" <<< "$prompt"
+  else
+    OPENROUTER_API_KEY="$key" opencode "${args[@]}" <<< "$prompt"
+  fi
+fi |
   tee "$work/events.jsonl" |
   jq --unbuffered -Rr '
     fromjson?

@@ -1,16 +1,25 @@
 # Council roster
 
-Use native Codex delegation for the OpenAI seats when the requested selection is available. Use the model IDs below with the requested effort in OpenCode. The public IDs do not guarantee runtime access.
+When running inside T3 Code (any host, whenever `delegate_task` is available), launch every council seat and subagent through [T3 Code delegation](#t3-code-delegation). This includes both Codex/OpenAI and OpenCode/OpenRouter seats. Never use `review.sh`, `opencode run`, `codex exec`, or native delegation inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue). Outside T3 Code, use native Codex delegation for OpenAI seats and [standalone OpenCode reviews](#standalone-opencode-reviews) for OpenRouter seats. The public IDs do not guarantee runtime access.
 
-| Advisor | Selection | Lens |
-| --- | --- | --- |
-| **Claude Opus 5.5** | `openrouter/anthropic/claude-opus-5.5#high` | Default panel seat. Independent code and design review. |
-| **GPT-6.2 Sol** | Codex `gpt-6.2-sol`, high | Default panel seat. Practical implementation, validation, and tradeoffs. |
-| **GPT-6.2 Astra** | Codex `gpt-6.2-astra`, high | Deep architecture, correctness, and failure modes. |
-| **Claude Fable 5.2** | `openrouter/anthropic/claude-fable-5.2#high` | Open-ended design, simplicity and taste. Check [provider retention terms](https://openrouter.ai/anthropic/claude-fable-5.2) before including work material. |
-| **Gemini 4 Carbon** | `openrouter/google/gemini-4-carbon#high` | Default panel seat. Defensive security and complex reasoning. |
-| **Gemini 4 Neon** | `openrouter/google/gemini-4-neon`, effort from live catalog | Trial for an alternative perspective. Verify this entry and variant before using it. |
-| **Daybreak Blue** | Codex CLI `gpt-6-sol`, high | Optional defensive review of approved evidence. |
+Give every seat the same proof bar and permission to flag any verified defect outside its primary lens. Do not apply numeric score weights or offsets; use the primary lenses and observed tendencies below to frame questions and adjudicate findings.
+
+| Advisor | Selection | Primary lens | Observed tendency (for parent adjudication, Dec 2026) |
+| --- | --- | --- | --- |
+| **Claude Opus 5.5** | `openrouter/anthropic/claude-opus-5.5#high` | Default seat. Design fit, public boundaries, human-reviewer bar, and simplicity veto. Always ask: what can be deleted, split, or simplified? | Strongest match for human maintainer taste. Often files real smells (mock hacks, private attrs, bloat) as non-blocking unless explicitly asked to raise `Complexity` blockers. |
+| **GPT-6.2 Sol** | Codex `gpt-6.2-sol`, high | Default seat. Reachable failure paths, state/retry/concurrency bugs, query logic, and test integrity. | Sharp analytical bug-catcher, but grades ~10 to 20 points harsher than other seats and labels narrow or contrived edge cases as blockers. Verify schema reachability and fix-cost proportionality before writing code. |
+| **Gemini 4 Carbon** | `openrouter/google/gemini-4-carbon#high` | Escalation seat (default 3rd seat for security, infra/Terraform, cross-repo, or 1-vs-1 dissent). Security, deployment drift, and cross-system runtime traps. | Catches infra/runtime traps other seats miss, but routine code scores cluster at 96 to 99. Act on its concrete catches rather than its raw score. |
+| **GPT-6.2 Astra** | Codex `gpt-6.2-astra`, high | Single-pass escalation for deep architecture, concurrency, or security proofs. | Same family and harsh calibration as Sol. Do not pair alongside Sol in routine review loops; apply the same reachability and proportionality gate. |
+| **Claude Fable 5.2** | `openrouter/anthropic/claude-fable-5.2#high` | Open-ended design alternatives, simplicity, and full-council audits. Check [provider retention terms](https://openrouter.ai/anthropic/claude-fable-5.2) before including work material. | Useful for independent framing and single-pass full council. Do not iterate across rounds. |
+| **Gemini 4 Neon** | `openrouter/google/gemini-4-neon`, effort from live catalog | Trial seat or explicit full-council single pass. Verify entry and variant before use. | Alternative perspective on single-pass full council. Do not iterate across rounds. |
+| **Daybreak Blue** | Codex CLI `gpt-6-sol`, high | Optional defensive security review of approved evidence. | Security-specific; skip for ordinary code or workflow reviews. |
+
+## T3 Code delegation
+
+- Whenever T3's `delegate_task` tool is available, use it for **all** council seats (both `codex` and `opencode` providers) and all other subagents. Do not call `review.sh`, `opencode run`, `codex exec`, or native `Agent`/`spawn_agent` inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue).
+- Consult `orchestrator_capabilities` once before the first delegation, and search if the short list omits an exact seat. For `opencode` seats, pass the roster's exact model ID without the `#` suffix and set `target.options.variant` to the requested effort. For `codex` seats, set `target.options.reasoningEffort` to the requested effort.
+- Use shared T3 delegates (the default) for working-copy reviews so seats see live unpublished edits, or give an absolute path to a prepared checkout or PR worktree with the exact base and head commits. Ask for read-only inspection of the diff, affected callers, and tests with file and line evidence. Exclude secrets and customer data.
+- Private repository visibility alone does not block this route or require excerpts. If a seat cannot read the checkout or the requested provider/model is unavailable, report the exact error rather than falling back to `review.sh` or `opencode run`. Follow T3's completion handoff for running delegates.
 
 ## Daybreak Blue from OpenCode
 
@@ -37,17 +46,19 @@ plugins, and hooks are disabled. OpenCode owns implementation and verification.
 Record the seat as unavailable if the account or CLI rejects it.
 [Daybreak CLI guide](https://help.openai.com/en/articles/20001607-using-daybreak-in-codex-cli)
 
-## External reviews
+## Standalone OpenCode reviews
 
-Check the endpoint's terms and the task's data policy before sharing approved material. Use the bundled runner from this skill's directory, or resolve its path relative to this file. It needs Bash, jq, and OpenCode 2.x. It runs OpenCode with tools denied in a clean home and scratch directory, using `OPENROUTER_API_KEY` or the host's readable agenix OpenRouter key. On a new executor or CLI version, verify tool denial with a harmless file-read test before sharing work.
+Use this route **only outside T3 Code** (direct Codex CLI/desktop or Codex Cloud, where `delegate_task` is unavailable). Check the endpoint's terms and the task's data policy before sharing material. Run the bundled script from the target repository (resolving its path relative to this file), or pass `--source DIRECTORY`. It needs Bash, jq, and OpenCode 2.x, and uses `OPENROUTER_API_KEY` or the host's readable agenix OpenRouter key.
+
+By default, the runner detects the current `jj` or `git` repository root (or uses `--source DIRECTORY`) and runs OpenCode with your normal configured OpenCode rules, tools, and shell access so seats can inspect diffs, callers, and tests directly (trusting the review prompt's read-only instructions). If invoked outside a repository without `--source` or `--no-source`, it exits with an error rather than running blind. Pass `--no-source` explicitly for excerpt-only, design, or smoke-test reviews (isolated clean home with tools denied).
 
 ```sh
-bash scripts/review.sh 'openrouter/google/gemini-4-carbon#high' \
-  'Review the attached material independently. Give consequential findings with reasons.' \
-  /path/to/approved-excerpt.diff
+bash /path/to/advisor-council/scripts/review.sh \
+  'openrouter/google/gemini-4-carbon#high' \
+  'Review head against main@origin independently. Stay read-only. Trace affected callers and tests.'
 ```
 
-Use the same command with the roster selection for other OpenRouter seats. Put small approved excerpts in the prompt or pass larger ones as file arguments. The runner supplies the explicit reasoning variant when the local catalog is stale. Verify trial selections such as Neon against the current catalog first.
+Optional positional file arguments attach extra files when useful. Exclude secrets and customer data from the review scope. The runner supplies the explicit reasoning variant when the local catalog is stale. Verify trial selections such as Neon against the current catalog first. If a seat cannot access the source, verify the path on its executor and report the actual error.
 
 Launch the runner in a managed background process and keep its process handle.
 Use short tool yields and poll the same process while the other seats work.

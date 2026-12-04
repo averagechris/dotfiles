@@ -56,7 +56,8 @@ Keep a finding only when it has all four parts:
 - a precise file and line or symbol location
 
 Reject hypothetical hardening, taste, speculative edge cases, and nits that
-automation should own. Check proof of the intended behavior. Ask for a test
+automation should own. Keep fix complexity proportional to impact: large chunks
+of complicated defensive code must carry their weight. Check proof of the intended behavior. Ask for a test
 only when it can catch a plausible regression through a stable boundary. Accept
 build, lint, manual, integration, or live evidence when appropriate, but make
 sure the evidence reaches the claimed behavior rather than merely proving setup.
