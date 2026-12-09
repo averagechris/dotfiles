@@ -481,7 +481,6 @@
           "opencode"
         ],
         "rdny": "rdny",
-        "sideshow": "sideshow",
         "starship-jj": "starship-jj"
       },
       "locked": {
@@ -844,31 +843,6 @@
         "owner": "rust-lang",
         "ref": "nightly",
         "repo": "rust-analyzer",
-        "type": "github"
-      }
-    },
-    "sideshow": {
-      "inputs": {
-        "fleet": [
-          "hm-modules",
-          "fleet"
-        ],
-        "nixpkgs": [
-          "hm-modules",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1790741684,
-        "narHash": "sha256-6tNgt8YQUDY7NmhTN2PsbY5l8gwe3zFG7V/q29NjCdc=",
-        "owner": "averagechris",
-        "repo": "sideshow",
-        "rev": "b0bb03c7c80df18fc170aa80c580d9e64e975cc2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "repo": "sideshow",
         "type": "github"
       }
     },

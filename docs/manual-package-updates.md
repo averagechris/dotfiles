@@ -208,9 +208,5 @@ overrides. Build each native host before merging a `nixpkgs` bump.
   `jujutsu/default.nix`, the suremac and tater host configs, and
   `flakes/hosts/thorny/zeroclaw.nix`). Drop an
   override once its upstream flake adds the system library or opts out itself.
-- **Sideshow:** Tailwind 4.3.5's Bun-compiled binary intermittently fails to
-  load its embedded `lightningcss` module when Sideshow's tests run it in
-  parallel, a different test each time. `flakes/hm-modules/modules/sideshow.nix`
-  sets `dontUseCargoParallelTests = true` on the input package.
 - **KeePassXC:** KeePassXC is now a Qt6 package, so the Darwin Qt5
   `qtmacextras` and `ld64.lld` override was removed.

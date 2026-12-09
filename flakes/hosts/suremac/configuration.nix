@@ -860,16 +860,6 @@ in {
       tokenFile = config.age.secrets.granola-token.path;
       sync.enable = true;
     };
-    dotfiles.sideshow = {
-      enable = true;
-      tools = {
-        ffmpeg.enable = true;
-        aws = {
-          enable = true;
-          package = pkgs.awscli2;
-        };
-      };
-    };
     dotfiles.rdny = {
       enable = true;
       package = rdnyPackage;

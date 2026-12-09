@@ -42,11 +42,6 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.fleet.follows = "fleet";
     };
-    sideshow = {
-      url = "github:averagechris/sideshow";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
     rdny = {
       url = "github:averagechris/rdny";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -331,15 +331,6 @@ instructions; its build failure intentionally detects upstream drift. Use
 `extraText` only for additive local guidance. CLI modules own source
 registration, while hosts normally set only `enable`, `patches`, or `extraText`.
 
-Sideshow uses both source forms for distinct skills: `sideshow-deck-author`
-comes from the selected upstream package source as a complete directory, so all
-of its companion files are deployed recursively, while `sideshow-work-story`
-remains a local repo-managed evidence and narrative skill. Work-story hands a
-bounded evidence/story packet to deck-author when an actual deck is requested;
-deck-author exclusively owns deck creation, revision, project-artifact mechanics,
-checks, builds, review, and publishing. A Sideshow package override without a `src`
-attribute installs normally but does not register or audit the upstream skill.
-
 New CLI modules should import `agent-skills.nix` and register every bundled skill
 with a default source; they should not add bespoke skill options or activation
 scripts:
@@ -673,7 +664,7 @@ module combines those with the built-in default tool list.
 Use `dotfiles.opencode.agentTools` for tools that should only be available to
 agents on particular hosts. For example, `suremac` adds the AWS CLI, Ctx,
 Kubernetes CLI, Datadog Pup CLI, Sentry CLI, GitHub CLI, rdny, Showboat,
-Granola, Sideshow, the Linear CLI, and Memo. `tater` also adds Memo. On
+Granola, the Linear CLI, and Memo. `tater` also adds Memo. On
 Darwin, this host-specific list avoids relying on unrelated system packages
 for agent workflows:
 
@@ -703,11 +694,6 @@ dotfiles.opencode.agentTools = with pkgs; [
     name = "granola";
     description = "Granola meeting notes CLI";
   }
-  {
-    package = inputs.sideshow.packages.${pkgs.stdenv.hostPlatform.system}.sideshow;
-    name = "sideshow";
-    description = "HTML slide deck CLI";
-  }
 ];
 ```
 
@@ -723,7 +709,7 @@ example:
 > history search CLI), kubectl (Kubernetes CLI), pup
 > (Datadog CLI), sentry (Sentry CLI), ntn (Notion CLI), gh (GitHub CLI), showboat
 > (work documentation CLI), linear (Linear CLI), granola (Granola meeting notes
-> CLI), sideshow (HTML slide deck CLI), rdny (browser automation CLI), and
+> CLI), rdny (browser automation CLI), and
 > memo (remember lasting workflow context). The
 > project local dev shell may provide additional tooling.
 
@@ -865,10 +851,6 @@ build time. Current examples include:
   `dotfiles.linearCli`)
 - `rdny-browser` (registered by `dotfiles.rdny`)
 - `gander-review` and `gander-address-review` (registered by `dotfiles.gander`)
-- `sideshow-work-story`, for bounded work evidence gathering and impact-story
-  synthesis, and package-backed `sideshow-deck-author`, for creating, revising,
-  checking, building, reviewing, and publishing actual decks (both registered by
-  `dotfiles.sideshow`)
 - `databricks-cli` (registered globally, currently disabled on `suremac`)
 - `pup-cli`
 - `rust-cargo` (registered by `agent-workflows.nix` through the shared skill

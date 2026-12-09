@@ -11,7 +11,7 @@ from maintenance.common import require
 SHARED_NODES = (
     "nixpkgs", "home-manager", "darwin", "opencode", "agenix", "deploy-rs",
     "nixos-hardware", "disko", "ctx", "fleet", "fleet-cli", "fleet-srht",
-    "sideshow", "rdny", "hyprland", "Hyprspace", "hypridle", "anyrun",
+    "rdny", "hyprland", "Hyprspace", "hypridle", "anyrun",
     "pip-chrome-extension", "nitter-link", "t3-code-nix", "memo", "starship-jj",
     "linear-cli", "gander", "titlecase",
 )
