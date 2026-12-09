@@ -59,9 +59,13 @@ Home Assistant's recorder database lives in the PostgreSQL 14 cluster at
 `/var/lib/postgresql/14`. nixpkgs removed `postgresql_14` after its upstream
 EOL, so `tom` takes that package from the `nixpkgs-postgresql14` input, pinned to
 `e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc`. The shared `homeAssistant` module
-does not choose a PostgreSQL package; a host must set the major version that
-owns its existing data directory. Changing the major version without migrating
+does not choose a PostgreSQL package and asserts that the host sets
+`services.postgresql.package` to the major version that owns its existing data
+directory. Changing the major version without migrating
 starts an empty cluster in a new directory.
+
+Self-deploy rolls back only when a unit fails, so after a Home Assistant
+update check the recorder log for database errors as well.
 
 PostgreSQL 14 no longer receives security fixes. Upgrade the cluster with the
 NixOS manual's `pg_upgrade` procedure, using this input for the old binaries,

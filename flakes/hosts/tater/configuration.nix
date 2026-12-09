@@ -108,9 +108,7 @@ in {
   programs.hyprland.package = hyprlandPackage;
   # Use the nixpkgs xdg-desktop-portal-hyprland rather than the flake-input
   # version. The flake-input portal (v1.3.11) leaks a runtime reference to the
-  # full gcc-15.2.0 (~265 MB) into the closure. The nixpkgs portal (v1.3.12) is
-  # already in the closure as a dependency of the flake-input Hyprland itself,
-  # so using it here is consistent and avoids the GCC leak.
+  # full gcc-15.2.0 (~265 MB) into the closure; the nixpkgs portal does not.
   xdg.portal.extraPortals = lib.mkForce [
     pkgs.xdg-desktop-portal-hyprland
     pkgs.xdg-desktop-portal-gtk

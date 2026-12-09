@@ -303,7 +303,6 @@ The default overlay applied by `mkNixosHost` and `mkDarwinHost`.
 - `helium-bin`: wrapped upstream Helium browser
 - `notion-cli`, `pup`, `sentry`, `showboat`: packaged CLI tools
 - `rose-pine-gtk-modern`: repository-managed Rosé Pine GTK theme package
-- `keepassxc`: KeePassXC, linked with lld on Darwin to work around a QtMacExtras linker failure
 
 **Example Usage**:
 

@@ -131,8 +131,15 @@ needed for thorny to build with the newer kernel module certificate checks.
 
 On 2026-12-08 the pin moved to channel revision
 `c555305170f8bdcc9d420912c04cdf3d6d61d08c`, which contains all three commits
-and ships `cacert` 3.131.1 and uv 0.13.10. Its `cacert` bundle rejected both
-endpoints below with error 60 while GitHub succeeded. See
+and ships `cacert` 3.131.1 and uv 0.13.10. An owner commit moved the hold's
+`revision` in `maintenance/policy.json` to `c555305`, so maintenance candidates
+retain it and any later move must prove the exit conditions again. Evidence
+gathered on suremac: the `cacert` bundle rejected both endpoints below with
+error 60 while GitHub succeeded, and uv 0.13.10 trusted a local CA supplied
+through `SSL_CERT_FILE` and rejected an unrelated one. The Linux system-bundle
+probe was not run. `/etc/nix/macos-keychain.crt` still accepts both endpoints;
+that bundle is exported from the macOS Keychain and does not change with
+nixpkgs, so the host attestation would fail on either revision. See
 [nixpkgs c555305 compatibility overrides](#nixpkgs-c555305-compatibility-overrides)
 for the package fixes that revision needed.
 
@@ -194,9 +201,10 @@ overrides. Build each native host before merging a `nixpkgs` bump.
 - **Rust crates with bundled C libraries:** nixpkgs' cargo setup hook now tells
   `aws-lc-sys`, `libgit2-sys`, and `libsqlite3-sys` to link system libraries
   that these flakes do not provide. `granola-cli`, `linear-cli`, `starship-jj`,
-  and `ctx` set `dontCargoUseSystemLibs = true` where they are consumed
-  (`flakes/hm-modules/modules/granola.nix`, `linear-cli/default.nix`,
-  `jujutsu/default.nix`, and the suremac and tater host configs). Drop an
+  `ctx`, and `zeroclaw` set `dontCargoUseSystemLibs = true` where they are
+  consumed (`flakes/hm-modules/modules/granola.nix`, `linear-cli/default.nix`,
+  `jujutsu/default.nix`, the suremac and tater host configs, and
+  `flakes/hosts/thorny/zeroclaw.nix`). Drop an
   override once its upstream flake adds the system library or opts out itself.
 - **Sideshow:** Tailwind 4.3.5's Bun-compiled binary intermittently fails to
   load its embedded `lightningcss` module when Sideshow's tests run it in

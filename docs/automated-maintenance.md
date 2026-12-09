@@ -97,7 +97,9 @@ maintenance/policy.json records safety intent and acceptance evidence. The agent
 may recommend automatic release when those conditions are proved, but cannot
 weaken them. Policy comes from the trusted base; the candidate supplies evidence.
 
-The certificate hold retains nixpkgs e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc
+The certificate hold retains nixpkgs c555305170f8bdcc9d420912c04cdf3d6d61d08c
+(moved from e4d4e51 by an owner commit; see
+[manual-package-updates.md](manual-package-updates.md#emudhra-certificate-mitigation-2026-10-20))
 until a candidate proves cacert >=3.131.1, uv >=0.13.4, ancestry containing the
 recorded certificate/cacert/System76 fixes, and the declared native probes.
 Both rejection endpoints must yield curl error 60 with candidate package/Linux
