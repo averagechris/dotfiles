@@ -23,6 +23,11 @@ into the writable `~/.claude/settings.json` on activation. Other preferences
 and plugins can be managed in Claude Code. T3 Code has its own model and effort
 picker for each thread.
 
+The user settings disable Claude Code's built-in commit co-author trailer,
+pull request footer, and cloud or Remote Control session links. These settings
+apply to the CLI and Claude threads in T3 Code. Start a fresh Claude thread to
+pick up changes to these settings.
+
 The global `~/.claude/CLAUDE.md` uses the same working guidance, direnv
 instructions, and installed CLI inventory as Codex, with Claude-specific
 model guidance. Home Manager links the twelve shared workflows under

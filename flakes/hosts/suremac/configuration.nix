@@ -677,6 +677,11 @@ in {
       settings = {
         model = "claude-opus-5-5";
         modelSettings.claude-opus-5-5.effortLevel = "high";
+        attribution = {
+          commit = "";
+          pr = "";
+          sessionUrl = false;
+        };
       };
       context = lib.concatStringsSep "\n" [
         (builtins.readFile "${inputs.hm-modules}/modules/agent-guidance.md")
