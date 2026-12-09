@@ -137,7 +137,9 @@ retain it and any later move must prove the exit conditions again. Evidence
 gathered on suremac: the `cacert` bundle rejected both endpoints below with
 error 60 while GitHub succeeded, and uv 0.13.10 trusted a local CA supplied
 through `SSL_CERT_FILE` and rejected an unrelated one. The Linux system-bundle
-probe was not run. `/etc/nix/macos-keychain.crt` still accepts both endpoints;
+probe was not run; x86_64-linux `cacert` on both revisions builds from the same
+`certdata.txt` with no extra blacklist, so it carries the certificates `e4d4e51`
+shipped. `/etc/nix/macos-keychain.crt` still accepts both endpoints;
 that bundle is exported from the macOS Keychain and does not change with
 nixpkgs, so the host attestation would fail on either revision. See
 [nixpkgs c555305 compatibility overrides](#nixpkgs-c555305-compatibility-overrides)

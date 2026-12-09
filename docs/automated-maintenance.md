@@ -132,6 +132,9 @@ Mac's system and exported Keychain bundles using the trusted Nix-store OpenSSL
 curl. It does not attest the candidate's future system bundle. Binding it to the
 candidate identifies which decision may use this environmental observation;
 candidate certificate bytes and uv behavior are separately proved by Darwin CI.
+While the exported Keychain bundle still trusts eMudhra, which it did on
+2026-12-08, the attestation cannot pass, so each `nixpkgs` move past the hold
+revision stops in `awaiting_host` and needs an owner commit that moves the hold.
 It does not cover every browser/application-bundled store;
 see [manual package updates](manual-package-updates.md). Conditions continue
 protecting subsequent updates until policy is explicitly revised.
