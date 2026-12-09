@@ -30,6 +30,18 @@ model guidance. Home Manager links the twelve shared workflows under
 can live in `CLAUDE.md` or in `AGENTS.md`, which Claude Code reads by default
 when the project has no Claude-specific instruction file.
 
+Inside T3 Code, Claude Code lists T3's `delegate_task` as the deferred
+`mcp__t3-code__delegate_task` tool. The shared guidance treats any listed T3
+`delegate_task` tool, deferred or not, as the signal to run council seats
+through T3. As a backstop, the advisor council's `review.sh` OpenRouter runner
+exits with an error under a T3-hosted agent: `T3CODE_THREAD_ID` (Claude Code
+and Codex) or `T3CODE_CLI_PATH` (all T3-started processes, including the shared
+OpenCode server) is set, and `TERM_PROGRAM` is not `t3code`. T3's integrated
+terminal sets `TERM_PROGRAM=t3code`, so a standalone CLI started there can still
+use the runner. Skill and guidance edits reach Claude Code only after a suremac
+switch; check `readlink ~/.claude/skills/advisor-council` when a session follows
+old text.
+
 ## Sentry and Whimsical
 
 Claude Code stores user-scoped MCP registrations in its writable

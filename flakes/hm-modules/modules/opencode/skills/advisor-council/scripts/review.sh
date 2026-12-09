@@ -32,6 +32,15 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
+# Agents hosted by T3 Code inherit T3CODE_CLI_PATH from the app (including
+# its shared OpenCode server), and Claude Code and Codex agents also get
+# T3CODE_THREAD_ID. Their seats run through T3 delegate_task instead. T3's
+# integrated terminal sets TERM_PROGRAM=t3code; a standalone CLI started
+# there has no delegate_task, so allow it.
+if [[ ${TERM_PROGRAM:-} != t3code && -n ${T3CODE_THREAD_ID:-}${T3CODE_CLI_PATH:-} ]]; then
+  die "running inside T3 Code; launch this seat with T3 delegate_task (provider opencode) instead"
+fi
+
 if [[ $no_source -eq 1 && -n $source_dir ]]; then
   die "cannot combine --source and --no-source"
 fi

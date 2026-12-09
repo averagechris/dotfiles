@@ -168,7 +168,9 @@ defensive reviews. See [OpenCode security reviews](opencode.md#defensive-securit
 Inside T3 Code on any host, every council seat (both Codex and OpenCode) and
 subagent runs through T3 `delegate_task` rather than `review.sh`, `opencode run`,
 or native subagent tools (with `review-daybreak.sh` only if T3 cannot select
-Daybreak Blue). Outside T3 (direct Codex or Codex Cloud), the bundled OpenRouter
+Daybreak Blue). `review.sh` refuses to run under a T3-hosted agent (see
+[Claude Code](claude-code.md#defaults-and-skills)). Outside T3 (direct Codex or
+Codex Cloud), the bundled OpenRouter
 runner detects the current `jj` or `git` checkout by default (or accepts
 `--source <dir>`) and runs OpenCode with your normal configured rules and tools
 so seats can inspect diffs, callers, and checks directly; pass `--no-source` for

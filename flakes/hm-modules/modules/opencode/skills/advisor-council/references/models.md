@@ -1,6 +1,6 @@
 # Council roster
 
-When running inside T3 Code (any host, whenever `delegate_task` is available), launch every council seat and subagent through [T3 Code delegation](#t3-code-delegation). This includes both Codex/OpenAI and OpenCode/OpenRouter seats. Never use `review.sh`, `opencode run`, `codex exec`, or native delegation inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue). Outside T3 Code, use native Codex delegation for OpenAI seats and [standalone OpenCode reviews](#standalone-opencode-reviews) for OpenRouter seats. The public IDs do not guarantee runtime access.
+When running inside T3 Code (any host and harness: a T3 `delegate_task` tool is listed, including deferred tools such as Claude Code's `mcp__t3-code__delegate_task`), launch every council seat and subagent through [T3 Code delegation](#t3-code-delegation). This includes both Codex/OpenAI and OpenCode/OpenRouter seats. Never use `review.sh`, `opencode run`, `codex exec`, or native delegation inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue). Outside T3 Code, use native Codex delegation for OpenAI seats and [standalone OpenCode reviews](#standalone-opencode-reviews) for OpenRouter seats. The public IDs do not guarantee runtime access.
 
 Give every seat the same proof bar and permission to flag any verified defect outside its primary lens. Do not apply numeric score weights or offsets; use the primary lenses and observed tendencies below to frame questions and adjudicate findings.
 
@@ -16,7 +16,7 @@ Give every seat the same proof bar and permission to flag any verified defect ou
 
 ## T3 Code delegation
 
-- Whenever T3's `delegate_task` tool is available, use it for **all** council seats (both `codex` and `opencode` providers) and all other subagents. Do not call `review.sh`, `opencode run`, `codex exec`, or native `Agent`/`spawn_agent` inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue).
+- Whenever a T3 `delegate_task` tool is listed (Claude Code lists it as the deferred `mcp__t3-code__delegate_task`; load it with ToolSearch), use it for **all** council seats (both `codex` and `opencode` providers) and all other subagents. Do not call `review.sh`, `opencode run`, `codex exec`, or native `Agent`/`spawn_agent` inside T3 (only use `review-daybreak.sh` if T3 cannot select Daybreak Blue).
 - Consult `orchestrator_capabilities` once before the first delegation, and search if the short list omits an exact seat. For `opencode` seats, pass the roster's exact model ID without the `#` suffix and set `target.options.variant` to the requested effort. For `codex` seats, set `target.options.reasoningEffort` to the requested effort.
 - Use shared T3 delegates (the default) for working-copy reviews so seats see live unpublished edits, or give an absolute path to a prepared checkout or PR worktree with the exact base and head commits. Ask for read-only inspection of the diff, affected callers, and tests with file and line evidence. Exclude secrets and customer data.
 - Private repository visibility alone does not block this route or require excerpts. If a seat cannot read the checkout or the requested provider/model is unavailable, report the exact error rather than falling back to `review.sh` or `opencode run`. Follow T3's completion handoff for running delegates.
@@ -48,7 +48,7 @@ Record the seat as unavailable if the account or CLI rejects it.
 
 ## Standalone OpenCode reviews
 
-Use this route **only outside T3 Code** (direct Codex CLI/desktop or Codex Cloud, where `delegate_task` is unavailable). Check the endpoint's terms and the task's data policy before sharing material. Run the bundled script from the target repository (resolving its path relative to this file), or pass `--source DIRECTORY`. It needs Bash, jq, and OpenCode 2.x, and uses `OPENROUTER_API_KEY` or the host's readable agenix OpenRouter key.
+Use this route **only outside T3 Code** (direct Codex CLI/desktop, Claude Code, or Codex Cloud, where no T3 `delegate_task` tool is listed). The runner also exits with an error when it detects a T3-hosted agent. Check the endpoint's terms and the task's data policy before sharing material. Run the bundled script from the target repository (resolving its path relative to this file), or pass `--source DIRECTORY`. It needs Bash, jq, and OpenCode 2.x, and uses `OPENROUTER_API_KEY` or the host's readable agenix OpenRouter key.
 
 By default, the runner detects the current `jj` or `git` repository root (or uses `--source DIRECTORY`) and runs OpenCode with your normal configured OpenCode rules, tools, and shell access so seats can inspect diffs, callers, and tests directly (trusting the review prompt's read-only instructions). If invoked outside a repository without `--source` or `--no-source`, it exits with an error rather than running blind. Pass `--no-source` explicitly for excerpt-only, design, or smoke-test reviews (isolated clean home with tools denied).
 
