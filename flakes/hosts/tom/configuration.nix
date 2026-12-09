@@ -26,6 +26,11 @@
     })
   ];
 
+  # nixpkgs removed postgresql_14 after its EOL. The Home Assistant cluster in
+  # /var/lib/postgresql/14 stays on 14 until it is upgraded; see docs/tom.md.
+  services.postgresql.package =
+    inputs.nixpkgs-postgresql14.legacyPackages.${pkgs.stdenv.hostPlatform.system}.postgresql_14;
+
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   networking.hostName = "tom";

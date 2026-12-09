@@ -124,12 +124,8 @@
             inherit (prev.stdenv.hostPlatform) system;
             opencodeInput = inputs.opencode;
             rev = opencodeInput.shortRev or opencodeInput.dirtyShortRev or "dirty";
-            node_modules = final.callPackage "${opencodeInput}/nix/node_modules.nix" (
-              {inherit rev;}
-              // final.lib.optionalAttrs (final.stdenv.hostPlatform.system == "aarch64-darwin") {
-                hash = "sha256-gM4Ypnad8mzI6luKvQTXrMOcNxfatOSh65UKmXOgolM=";
-              }
-            );
+            bun = final.callPackage ../base-lib/packages/opencode-bun.nix {};
+            node_modules = final.callPackage "${opencodeInput}/nix/node_modules.nix" {inherit bun rev;};
           in {
             titlecase = base-lib.inputs.titlecase.packages.${system}.default;
             pi-coding-agent = final.callPackage ../base-lib/packages/pi-coding-agent.nix {};
@@ -141,7 +137,7 @@
             rose-pine-gtk-modern = final.callPackage ../base-lib/packages/rose-pine-gtk-modern.nix {};
             showboat = final.callPackage ../base-lib/packages/showboat.nix {};
             opencode = final.callPackage "${opencodeInput}/nix/opencode.nix" {
-              inherit node_modules;
+              inherit bun node_modules;
             };
           })
         ];

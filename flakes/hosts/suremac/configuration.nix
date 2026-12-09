@@ -7,7 +7,11 @@
   sshKeys,
   ...
 }: let
-  ctxPackage = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx;
+  # nixpkgs' cargo hook now links libsqlite3-sys against a system SQLite that
+  # ctx does not ship. Keep its bundled build.
+  ctxPackage = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx.overrideAttrs {
+    dontCargoUseSystemLibs = true;
+  };
   rdnyPackage = inputs.rdny.packages.${pkgs.stdenv.hostPlatform.system}.rdny;
   surePeoplePackage = pkgs.writeShellApplication {
     name = "sure-people";
@@ -976,12 +980,12 @@ in {
         description = "work documentation CLI";
       }
       {
-        package = inputs.linear-cli.packages.${pkgs.stdenv.hostPlatform.system}.linear;
+        package = hmArgs.config.dotfiles.linearCli.package;
         name = "linear";
         description = "search and manage Linear issues, projects, and cycles";
       }
       {
-        package = inputs.granola-cli.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        package = hmArgs.config.dotfiles.granola.package;
         name = "granola";
         description = "search and read Granola meeting notes";
       }
@@ -1004,7 +1008,6 @@ in {
 
     dotfiles.linearCli = {
       enable = true;
-      package = inputs.linear-cli.packages.${pkgs.stdenv.hostPlatform.system}.linear;
       cacheRefresh.enable = true;
       hygieneAutomation.enable = true;
     };

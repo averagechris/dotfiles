@@ -14,7 +14,12 @@
   tomlFormat = pkgs.formats.toml {};
   inputPackage =
     if inputs ? sideshow && inputs.sideshow ? packages && builtins.hasAttr system inputs.sideshow.packages
-    then inputs.sideshow.packages.${system}.sideshow or inputs.sideshow.packages.${system}.default
+    then
+      # Tailwind 4.3.5's Bun-compiled binary can fail to load its embedded
+      # lightningcss module when the test suite runs it in parallel.
+      (inputs.sideshow.packages.${system}.sideshow or inputs.sideshow.packages.${system}.default).overrideAttrs {
+        dontUseCargoParallelTests = true;
+      }
     else null;
   mkToolOptions = {
     description,

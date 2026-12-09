@@ -2,7 +2,9 @@
 
 The shared base-lib overlay applies repository-owned patches to the source
 from the pinned `github:anomalyco/opencode/v2` flake input. The package is pinned
-at revision `8eff035bf45342bda2d37a884df1191cd9bf3e62`, OpenCode 2.0.26. The patch
+at revision `4617210822bdbb31e5749751afbfb4584ccedac8`, OpenCode 2.0.26, the
+final commit on the `v2` branch. Upstream releases now come from `dev`
+(v2.4.x). The patch
 list lives in `flakes/base-lib/overlays/default.nix`, and patch files live under
 `flakes/base-lib/patches/opencode/` so the separately consumed flake includes them.
 
@@ -64,14 +66,19 @@ an executable fixture. Remove the override once upstream installs directly into
 the output, or once an upstream replacement passes the same output-equivalence
 check.
 
-OpenCode 2.0.26 canonicalizes module links and normalizes Bun binaries before
-installation. Updating nixpkgs supplies Bun 1.4.2, which changes the generated
-Darwin dependency tree's fixed-output hash. Keep the observed Darwin hash override
-in both `flakes/base-lib/overlays/default.nix` and `flakes/hm-modules/flake.nix`;
-the standalone module overlay must use the same value as the main overlay. Linux
-inherits upstream's hashes. ARM dependency trees were generated on Linux using
-Bun's explicit CPU/OS selection; this does not validate native ARM executables.
-The direct-to-output install override remains to avoid the second recursive copy.
+## Bun pin
+
+OpenCode 2.0.26 declares `bun@1.4.2`. Under nixpkgs Bun 1.4.4, `bun install`
+fails to apply OpenCode's `@silvia-odwyer/photon-node@0.3.4` patch, so
+`flakes/base-lib/packages/opencode-bun.nix` rebuilds nixpkgs' Bun package from
+the 1.4.2 release archives. Both `flakes/base-lib/overlays/default.nix` and
+`flakes/hm-modules/flake.nix` pass it to OpenCode's `node_modules.nix` and
+`opencode.nix` only; every other package keeps nixpkgs Bun. With the declared
+Bun version, the dependency trees match upstream's `nix/hashes.json` on every
+platform, so neither overlay overrides the fixed-output hash. Remove the pin
+when the OpenCode input moves to a release whose `packageManager` matches the
+nixpkgs Bun version. The direct-to-output install override remains to avoid
+the second recursive copy.
 
 To verify the Linux package without building the host system closure:
 
@@ -91,12 +98,14 @@ direnv exec . nix build --no-link \
 
 When the pinned OpenCode revision changes:
 
-1. Confirm every lock graph that contains the OpenCode input has the same v2
+1. Confirm every lock graph that contains the OpenCode input has the same
    revision and only the OpenCode node changed.
-2. Run `scripts/check-opencode-patches.sh` and the focused upstream tests from
+2. Compare the root `package.json` `packageManager` Bun version with
+   `opencode-bun.nix` and nixpkgs Bun. Update or drop the pin to match.
+3. Run `scripts/check-opencode-patches.sh` and the focused upstream tests from
    each active patch.
-3. Run `scripts/check-opencode-node-modules-install.sh` while the local install
+4. Run `scripts/check-opencode-node-modules-install.sh` while the local install
    override remains.
-4. Build the actual Home Manager package for aarch64-darwin and run `--version`
+5. Build the actual Home Manager package for aarch64-darwin and run `--version`
    with isolated `HOME` and XDG directories. Do not activate the configuration
    as part of package validation.

@@ -10,7 +10,12 @@
   tomlFormat = pkgs.formats.toml {};
   inputPackage =
     if inputs ? linear-cli && inputs.linear-cli ? packages && builtins.hasAttr pkgs.stdenv.hostPlatform.system inputs.linear-cli.packages
-    then inputs.linear-cli.packages.${pkgs.stdenv.hostPlatform.system}.linear
+    then
+      # nixpkgs' cargo hook now unvendors aws-lc-sys by default, and this
+      # flake does not ship the system library. Keep the vendored build.
+      inputs.linear-cli.packages.${pkgs.stdenv.hostPlatform.system}.linear.overrideAttrs {
+        dontCargoUseSystemLibs = true;
+      }
     else null;
   linearSkillNames = [
     "linear-admin"

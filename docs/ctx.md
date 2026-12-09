@@ -10,10 +10,14 @@ prior coding-agent sessions and events.
 ```nix
 dotfiles.ctx = {
   enable = true;
-  package = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx;
+  package = ctxPackage;
   index.enable = true;
 };
 ```
+
+`ctxPackage` is the ctx flake package with `dontCargoUseSystemLibs = true`, so
+SQLite stays bundled; see
+[nixpkgs c555305 compatibility overrides](manual-package-updates.md#nixpkgs-c555305-compatibility-overrides).
 
 The module installs `ctx` and creates a frequent background indexing job. On
 Darwin this is a `launchd` user agent named `ctx-index` that:

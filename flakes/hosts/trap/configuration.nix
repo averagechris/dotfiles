@@ -35,10 +35,8 @@
     mode = "0400";
   };
 
-  boot.initrd.luks.devices = {
-    root.device = "/dev/nvme1n1p2";
-    root.preLVM = true;
-  };
+  # systemd stage 1 opens LUKS before activating the LVM volumes inside it.
+  boot.initrd.luks.devices.root.device = "/dev/nvme1n1p2";
 
   # a regression around 25.11 broke this, i should be able to remove in the near future
   boot.kernel.sysctl."kernel.unprivileged_userns_clone" = 0;

@@ -86,12 +86,6 @@ in {
   # nixpkgs Hyprland (a different version), pulling a second full Hyprland
   # build (~66 MB) into the closure.
   #
-  # Also override xdg-desktop-portal-hyprland to use the flake-input Hyprland
-  # for the same reason: the nixpkgs portal wraps hyprland-share-picker with
-  # pkgs.hyprland on PATH, which pulls in the nixpkgs Hyprland (0.55.4) as a
-  # separate runtime dependency. Pointing it at the flake-input Hyprland
-  # (0.54.0) eliminates the duplicate.
-  #
   # Also override mpv to disable YouTube/yt-dlp support. The nixpkgs yt-dlp
   # package depends on deno (~136 MB) for its JavaScript extractor engine.
   # Disabling youtubeSupport removes yt-dlp (and thus deno) from the closure.
@@ -100,7 +94,6 @@ in {
   nixpkgs.overlays = [
     (final: prev: {
       grimblast = prev.grimblast.override {hyprland = hyprlandPackage;};
-      xdg-desktop-portal-hyprland = prev.xdg-desktop-portal-hyprland.override {hyprland = hyprlandPackage;};
       mpv = prev.mpv.override {
         youtubeSupport = false;
         scripts = [final.mpvScripts.mpris];
@@ -884,7 +877,11 @@ in {
     ];
     dotfiles.ctx = {
       enable = true;
-      package = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx;
+      # nixpkgs' cargo hook now links libsqlite3-sys against a system SQLite
+      # that ctx does not ship. Keep its bundled build.
+      package = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx.overrideAttrs {
+        dontCargoUseSystemLibs = true;
+      };
       index.enable = true;
     };
     programs.meganz.enable = true;

@@ -32,8 +32,9 @@
   };
 
   services.postgresql = {
+    # The host sets `package` to the major version that owns its existing data
+    # directory; see docs/tom.md.
     enable = true;
-    package = pkgs.postgresql_14;
     ensureDatabases = ["hass"];
     ensureUsers = [
       {

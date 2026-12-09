@@ -8,7 +8,12 @@
   cfg = config.dotfiles.granola;
   inputPackage =
     if inputs ? granola-cli && inputs.granola-cli ? packages && builtins.hasAttr pkgs.stdenv.hostPlatform.system inputs.granola-cli.packages
-    then inputs.granola-cli.packages.${pkgs.stdenv.hostPlatform.system}.default
+    then
+      # nixpkgs' cargo hook now unvendors aws-lc-sys by default, and this
+      # flake does not ship the system library. Keep the vendored build.
+      inputs.granola-cli.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
+        dontCargoUseSystemLibs = true;
+      }
     else null;
   granolaCompletions = pkgs.runCommand "granola-completions" {} ''
     install -dm755 \

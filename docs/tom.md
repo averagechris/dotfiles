@@ -53,6 +53,20 @@ journalctl -u dotfiles-tom-self-deploy.service
 
 Manual deploy-rs remains available for immediate deploys or recovery.
 
+## PostgreSQL 14 pin
+
+Home Assistant's recorder database lives in the PostgreSQL 14 cluster at
+`/var/lib/postgresql/14`. nixpkgs removed `postgresql_14` after its upstream
+EOL, so `tom` takes that package from the `nixpkgs-postgresql14` input, pinned to
+`e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc`. The shared `homeAssistant` module
+does not choose a PostgreSQL package; a host must set the major version that
+owns its existing data directory. Changing the major version without migrating
+starts an empty cluster in a new directory.
+
+PostgreSQL 14 no longer receives security fixes. Upgrade the cluster with the
+NixOS manual's `pg_upgrade` procedure, using this input for the old binaries,
+then set `services.postgresql.package` to the new version and drop the input.
+
 ## Calibre-Web package note
 
 `tom` applies a host-local overlay to relax Calibre-Web's `requests` runtime

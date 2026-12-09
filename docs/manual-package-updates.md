@@ -116,25 +116,28 @@ Slack is no longer a dotfiles flake input.
 
 ## eMudhra certificate mitigation (2026-10-20)
 
-Keep the shared `nixpkgs` input pinned to
+The shared `nixpkgs` input was held at
 `e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc` until the `nixos-unstable` channel
-includes both the `cacert` 3.131.1 and uv 0.13.4 fixes. The channel revision
+included both the `cacert` 3.131.1 and uv 0.13.4 fixes. The channel revision
 `02c087f3fe673c9e317f206a627cb6b910336dbe` contains the NixOS system
 certificate blacklist, but predates that `cacert` fix, which is needed by
-Darwin and direct `pkgs.cacert` consumers. Keep `original.ref = "nixos-unstable"`
-and make every canonical lockfile in `maintenance/policy.json` use the same
-pinned revision. This snapshot also includes the
+Darwin and direct `pkgs.cacert` consumers. The hold in `maintenance/policy.json`
+still requires every candidate to contain `02c087f`, `baa8279`, and `e4d4e51`
+and to meet the minimum `cacert` and uv versions. Keep
+`original.ref = "nixos-unstable"` and make every canonical lockfile in
+`maintenance/policy.json` use the same revision. `e4d4e51` also includes the
 [System76 module installation fix](https://github.com/NixOS/nixpkgs/pull/575724)
 needed for thorny to build with the newer kernel module certificate checks.
 
-OpenCode remains at its previously validated source revision. Its Darwin
-`node_modules` hash is refreshed for the updated Bun version in both package
-overlays; see [OpenCode patch lifecycle](opencode-patches.md).
+On 2026-12-08 the pin moved to channel revision
+`c555305170f8bdcc9d420912c04cdf3d6d61d08c`, which contains all three commits
+and ships `cacert` 3.131.1 and uv 0.13.10. Its `cacert` bundle rejected both
+endpoints below with error 60 while GitHub succeeded. See
+[nixpkgs c555305 compatibility overrides](#nixpkgs-c555305-compatibility-overrides)
+for the package fixes that revision needed.
 
-The normal updater advances this input to the current channel, so do not update
-the shared `nixpkgs` pin until the channel has the fix. Before lifting the pin,
-verify the `cacert` version and repeat the certificate checks against both the
-direct endpoint and Sectigo cross-sign endpoint:
+Before moving the pin, verify the `cacert` version and repeat the certificate
+checks against both the direct endpoint and Sectigo cross-sign endpoint:
 
 ```bash
 curl_bin="$(nix build --no-link --print-out-paths .#darwinConfigurations.suremac.pkgs.curl)/bin/curl"
@@ -159,17 +162,6 @@ done
 done
 ```
 
-The December 2 bump to `c555305170f8bdcc9d420912c04cdf3d6d61d08c` (#95) merged
-after only a lockfile comparison. It was reverted by restoring all 13 canonical
-locks to their pre-#95 state, so every other input bumped in #95 (Home Manager,
-nix-darwin, OpenCode, t3-code-nix, and others) also rolled back. On suremac
-that nixpkgs revision brought Bun 1.4.4, which breaks OpenCode 2.0.26's
-dependency patches, and Qt6 KeePassXC, which rejects the `qtmacextras`
-override. Its cargo hook also switches Rust crates to unvendored system
-libraries, which breaks `aws-lc-sys` and `libgit2-sys` in `granola-cli`,
-`linear-cli`, and `starship-jj`. `ctx` failed to link, and `sideshow`'s
-tailwind test failed. Build each native host before merging a `nixpkgs` bump.
-
 Both checks pass only when the trusted Nix-store OpenSSL curl rejects both
 certificates with error 60 for each bundle and GitHub succeeds. Network or DNS
 errors do not pass. The eMudhra advisory homepage is a healthy HTTPS site, so do
@@ -189,3 +181,26 @@ fixes in [PR #576390](https://github.com/NixOS/nixpkgs/pull/576390) and
 bundled certificates need separate verification after the pin changes.
 Manually installed browsers such as Helium and Chrome have separate update
 paths and may need an update and restart before their trust state changes.
+
+## nixpkgs c555305 compatibility overrides
+
+The December 2 bump to `c555305` (#95) merged after only a lockfile comparison
+and broke the suremac build; #101 reverted it. The bump returned with these
+overrides. Build each native host before merging a `nixpkgs` bump.
+
+- **OpenCode:** nixpkgs Bun 1.4.4 cannot apply OpenCode 2.0.26's dependency
+  patches. OpenCode builds with its declared Bun 1.4.2; see the
+  [OpenCode Bun pin](opencode-patches.md#bun-pin).
+- **Rust crates with bundled C libraries:** nixpkgs' cargo setup hook now tells
+  `aws-lc-sys`, `libgit2-sys`, and `libsqlite3-sys` to link system libraries
+  that these flakes do not provide. `granola-cli`, `linear-cli`, `starship-jj`,
+  and `ctx` set `dontCargoUseSystemLibs = true` where they are consumed
+  (`flakes/hm-modules/modules/granola.nix`, `linear-cli/default.nix`,
+  `jujutsu/default.nix`, and the suremac and tater host configs). Drop an
+  override once its upstream flake adds the system library or opts out itself.
+- **Sideshow:** Tailwind 4.3.5's Bun-compiled binary intermittently fails to
+  load its embedded `lightningcss` module when Sideshow's tests run it in
+  parallel, a different test each time. `flakes/hm-modules/modules/sideshow.nix`
+  sets `dontUseCargoParallelTests = true` on the input package.
+- **KeePassXC:** KeePassXC is now a Qt6 package, so the Darwin Qt5
+  `qtmacextras` and `ld64.lld` override was removed.

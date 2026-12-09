@@ -20,6 +20,9 @@
     deploy-rs.follows = "base-lib/deploy-rs";
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
+    # nixpkgs removed postgresql_14 after its EOL. Keep the existing
+    # Home Assistant cluster on 14 until its data is upgraded.
+    nixpkgs-postgresql14.url = "github:NixOS/nixpkgs/e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc";
   };
 
   outputs = inputs @ {

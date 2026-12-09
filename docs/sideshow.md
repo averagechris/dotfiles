@@ -21,6 +21,8 @@ inputs.sideshow.url = "github:averagechris/sideshow";
 
 The Home Manager module defaults `dotfiles.sideshow.package` to
 `inputs.sideshow.packages.${system}.sideshow` when that input is available.
+The default runs the package's tests on one thread; see
+[nixpkgs c555305 compatibility overrides](manual-package-updates.md#nixpkgs-c555305-compatibility-overrides).
 Hosts without the input can set `dotfiles.sideshow.package` explicitly.
 
 ## Home Manager module
