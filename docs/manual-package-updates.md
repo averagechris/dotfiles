@@ -159,6 +159,17 @@ done
 done
 ```
 
+The December 2 bump to `c555305170f8bdcc9d420912c04cdf3d6d61d08c` (#95) merged
+after only a lockfile comparison. It was reverted by restoring all 13 canonical
+locks to their pre-#95 state, so every other input bumped in #95 (Home Manager,
+nix-darwin, OpenCode, t3-code-nix, and others) also rolled back. On suremac
+that nixpkgs revision brought Bun 1.4.4, which breaks OpenCode 2.0.26's
+dependency patches, and Qt6 KeePassXC, which rejects the `qtmacextras`
+override. Its cargo hook also switches Rust crates to unvendored system
+libraries, which breaks `aws-lc-sys` and `libgit2-sys` in `granola-cli`,
+`linear-cli`, and `starship-jj`. `ctx` failed to link, and `sideshow`'s
+tailwind test failed. Build each native host before merging a `nixpkgs` bump.
+
 Both checks pass only when the trusted Nix-store OpenSSL curl rejects both
 certificates with error 60 for each bundle and GitHub succeeds. Network or DNS
 errors do not pass. The eMudhra advisory homepage is a healthy HTTPS site, so do
