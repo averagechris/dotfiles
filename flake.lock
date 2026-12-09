@@ -906,7 +906,6 @@
           "opencode"
         ],
         "rdny": "rdny",
-        "sideshow": "sideshow",
         "starship-jj": "starship-jj"
       },
       "locked": {
@@ -1536,6 +1535,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-postgresql14": {
+      "locked": {
+        "lastModified": 1792542848,
+        "narHash": "sha256-lT9GzK13uP5gZ7oAnXqBQrfKTpoiYHTzvy0bjelH6ZU=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1787631388,
@@ -1829,7 +1844,6 @@
         ],
         "pip-chrome-extension": "pip-chrome-extension",
         "rdny": "rdny_2",
-        "sideshow": "sideshow_2",
         "suremac": "suremac",
         "systems": "systems_2",
         "t3-code-nix": "t3-code-nix",
@@ -1874,54 +1888,6 @@
         "owner": "rust-lang",
         "ref": "nightly",
         "repo": "rust-analyzer",
-        "type": "github"
-      }
-    },
-    "sideshow": {
-      "inputs": {
-        "fleet": [
-          "hm-modules",
-          "fleet"
-        ],
-        "nixpkgs": [
-          "hm-modules",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1790741684,
-        "narHash": "sha256-6tNgt8YQUDY7NmhTN2PsbY5l8gwe3zFG7V/q29NjCdc=",
-        "owner": "averagechris",
-        "repo": "sideshow",
-        "rev": "b0bb03c7c80df18fc170aa80c580d9e64e975cc2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "repo": "sideshow",
-        "type": "github"
-      }
-    },
-    "sideshow_2": {
-      "inputs": {
-        "fleet": [
-          "fleet"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1790741684,
-        "narHash": "sha256-6tNgt8YQUDY7NmhTN2PsbY5l8gwe3zFG7V/q29NjCdc=",
-        "owner": "averagechris",
-        "repo": "sideshow",
-        "rev": "b0bb03c7c80df18fc170aa80c580d9e64e975cc2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "repo": "sideshow",
         "type": "github"
       }
     },
@@ -2086,9 +2052,6 @@
         ],
         "rdny": [
           "rdny"
-        ],
-        "sideshow": [
-          "sideshow"
         ],
         "starship-jj": [
           "hm-modules",
@@ -2392,9 +2355,6 @@
         "rdny": [
           "rdny"
         ],
-        "sideshow": [
-          "sideshow"
-        ],
         "starship-jj": [
           "hm-modules",
           "starship-jj"
@@ -2645,6 +2605,7 @@
           "base-lib",
           "nixpkgs"
         ],
+        "nixpkgs-postgresql14": "nixpkgs-postgresql14",
         "starship-jj": [
           "hm-modules",
           "starship-jj"

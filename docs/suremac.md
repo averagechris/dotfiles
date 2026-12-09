@@ -293,15 +293,6 @@ nh darwin switch . --hostname suremac
 `agenix -e` reads stdin when it is not a TTY. First file wins on context-name
 collisions, so stale hand-made entries in `~/.kube/config` can simply be deleted.
 
-## KeePassXC Qt5 linker workaround
-
-The shared package overlay links KeePassXC and a private `qtmacextras` build with
-LLVM's Darwin linker (`ld64.lld`). The current nixpkgs Darwin Clang 21 toolchain
-otherwise invokes cctools ld64 1010.6, which exits with a `Trace/BPT trap` while
-linking QtMacExtras 5.15.19 and KeePassXC's executables. The override is
-Darwin-only and does not pin or downgrade nixpkgs, KeePassXC, or Qt; remove it
-once the upstream Darwin linker/package combination builds both normally again.
-
 ## Daily dotfiles self-update
 
 `suremac` runs a nix-darwin launchd user agent named

@@ -11,6 +11,9 @@
 }: let
   codexPackage = import ./packages/codex.nix {inherit pkgs;};
   zeroclawPackage = inputs.zeroclaw.packages.${pkgs.stdenv.hostPlatform.system}.zeroclaw.overrideAttrs {
+    # nixpkgs' cargo hook now links aws-lc-sys and libsqlite3-sys against
+    # system libraries this flake does not ship. Keep the bundled builds.
+    dontCargoUseSystemLibs = true;
     cargoBuildFlags = [
       "-p"
       "zeroclaw"

@@ -41,7 +41,7 @@
   "holds": {
     "emudhra": {
       "input": "nixpkgs",
-      "revision": "e4d4e5154c52da44a9e5a4895d270cffa1ecb6fc",
+      "revision": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
       "rationale": "Preserve certificate distrust, uv trust-store fixes, and the System76 module installation fix while following nixos-unstable.",
       "source": "docs/manual-package-updates.md#emudhra-certificate-mitigation-2026-10-20",
       "minimum_versions": {"cacert": "3.131.1", "uv": "0.13.4"},

@@ -394,7 +394,11 @@ in {
     source = (pkgs.formats.toml {}).generate "bay-config.toml" bayConfig;
   };
   config.programs.starship.settings = lib.mkIf cfg.enable (let
-    starshipJj = inputs.starship-jj.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    # nixpkgs' cargo hook now unvendors libgit2-sys by default, and this flake
+    # does not ship the system library. Keep the vendored build.
+    starshipJj = inputs.starship-jj.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
+      dontCargoUseSystemLibs = true;
+    };
   in {
     "$schema" = "https://starship.rs/config-schema.json";
     format = "$directory\${custom.jj}\${custom.env} $all";

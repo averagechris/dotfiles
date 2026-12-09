@@ -346,7 +346,7 @@ Use rdny for browser automation and shell for other owner host work. Native desk
 Codex task interface are deferred. Keep Thorny's separate
 ChatGPT/Codex account and browser profile independent of work. Linear, Granola,
 and Slack are not part of the personal assistant. Consider ctx only for Michi's
-own coding history, and sideshow if slide creation becomes useful.
+own coding history.
 
 ## Codex coding jobs
 

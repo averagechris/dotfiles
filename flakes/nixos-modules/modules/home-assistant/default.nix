@@ -1,4 +1,19 @@
-{pkgs, ...}: {
+{
+  lib,
+  options,
+  pkgs,
+  ...
+}: {
+  # The PostgreSQL major version owns the data directory, so the host must
+  # choose it; the NixOS default follows stateVersion and would start an empty
+  # cluster. See docs/tom.md.
+  assertions = [
+    {
+      assertion = options.services.postgresql.package.highestPrio < (lib.mkDefault null).priority;
+      message = "homeAssistant: set services.postgresql.package to the major version that owns the existing Home Assistant database.";
+    }
+  ];
+
   services.home-assistant = let
     package =
       (pkgs.home-assistant.override {
@@ -33,7 +48,6 @@
 
   services.postgresql = {
     enable = true;
-    package = pkgs.postgresql_14;
     ensureDatabases = ["hass"];
     ensureUsers = [
       {

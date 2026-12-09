@@ -43,7 +43,6 @@
 - [GitHub input migration](project-maps/github-input-migration/map.md) - Discovery map for replacing the remaining SourceHut flake inputs with pinned GitHub sources
 - [shell](/docs/shell.md) - Shell module configuration and PATH precedence
 - [sentry-cli](/docs/sentry-cli.md) - New `sentry` CLI package, suremac OpenCode integration, module decision, and update notes
-- [sideshow](/docs/sideshow.md) - Sideshow slide-deck CLI package, Home Manager module, config file, host enablement, and OpenCode skill
 - [sure-stack-context](/docs/sure-stack-context.md) - suremac private OpenCode stack-context skill for Datadog, Sentry, and Kubernetes investigations
 - [suremac](/docs/suremac.md) - macOS host settings, Determinate Nix daemon settings and parallel-agent tuning, automatic time zone behavior, Spaces desktop shortcuts, Rust `sccache`, and dev cache cleanup
 - [T3 Code](/docs/t3-code.md) - Upstream stable desktop on thorny, tater, suremac, and taro, with the shared OpenCode package

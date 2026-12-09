@@ -11,7 +11,6 @@
       inputs.starship-jj.follows = "hm-modules/starship-jj";
       inputs.linear-cli.follows = "hm-modules/linear-cli";
       inputs.gander.follows = "hm-modules/gander";
-      inputs.sideshow.follows = "sideshow";
       inputs.fleet.follows = "fleet";
       inputs.fleet-srht.follows = "fleet-srht";
       inputs.ctx.follows = "ctx";
@@ -87,7 +86,6 @@
       inputs.nixos-hardware.follows = "nixos-hardware";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
       inputs.gander.follows = "hm-modules/gander";
-      inputs.sideshow.follows = "sideshow";
       inputs.fleet.follows = "fleet";
       inputs.fleet-srht.follows = "fleet-srht";
       inputs.hyprland.follows = "hyprland";
@@ -178,11 +176,6 @@
     # install it as the SourceHut CLI.
     fleet-srht = {
       url = "github:averagechris/srht";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
-    sideshow = {
-      url = "github:averagechris/sideshow";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.fleet.follows = "fleet";
     };

@@ -156,24 +156,22 @@ unexpectedly large:
 
 - **Duplicate Hyprland builds**: When using a pinned flake-input Hyprland for
   the compositor, nixpkgs packages that depend on `pkgs.hyprland` (such as
-  `grimblast` and `xdg-desktop-portal-hyprland`) pull in a second, separate
-  Hyprland build. Override these packages via a host overlay to point at the
-  same flake-input Hyprland:
+  `grimblast`) pull in a second, separate Hyprland build. Override these
+  packages via a host overlay to point at the same flake-input Hyprland:
   ```nix
   nixpkgs.overlays = [
     (final: prev: {
       grimblast = prev.grimblast.override { hyprland = hyprlandPackage; };
-      xdg-desktop-portal-hyprland =
-        prev.xdg-desktop-portal-hyprland.override { hyprland = hyprlandPackage; };
     })
   ];
   ```
+  The nixpkgs `xdg-desktop-portal-hyprland` (1.5.0 in `c555305`) no longer
+  depends on Hyprland, so it needs no override.
 
 - **Flake-input portal GCC leak**: The `xdg-desktop-portal-hyprland` from the
   Hyprland flake input (v1.3.11) leaks a runtime reference to the full
-  `gcc-15.2.0` (~265 MB). Prefer the nixpkgs portal (`pkgs.xdg-desktop-portal-hyprland`,
-  v1.3.12) which does not have this leak, and override its `hyprland` argument
-  to the flake-input Hyprland as shown above.
+  `gcc-15.2.0` (~265 MB). Prefer the nixpkgs portal
+  (`pkgs.xdg-desktop-portal-hyprland`), which does not have this leak.
 
 - **`yt-dlp` / `deno` via `mpv`**: The default `mpv` package (`mpv-with-scripts`)
   enables `youtubeSupport = true`, which adds `yt-dlp` to the wrapper PATH.

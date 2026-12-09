@@ -369,13 +369,9 @@ timezone can be managed dynamically rather than pinned by the declarative config
 
 # ... snip ...
 
-boot.initrd.luks.devices = {
-  root = {
-    # TODO can we use by label here?
-    device = "$LVM_PARTITION";  # e.g. /dev/sda2 or /dev/nvme0n1p2
-    preLVM = true;
-  };
-};
+# systemd stage 1 opens LUKS before activating LVM; nixpkgs removed `preLVM`
+# along with the scripted initrd.
+boot.initrd.luks.devices.root.device = "$LVM_PARTITION";  # e.g. /dev/sda2 or /dev/nvme0n1p2
 
 # you might find that NixOs included this in the generated config, but if not
 # include it here
