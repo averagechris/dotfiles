@@ -57,7 +57,11 @@ Keep a finding only when it has all four parts:
 
 Reject hypothetical hardening, taste, speculative edge cases, and nits that
 automation should own. Keep fix complexity proportional to impact: large chunks
-of complicated defensive code must carry their weight. Check proof of the intended behavior. Ask for a test
+of complicated defensive code must carry their weight. Never assert that an
+external platform, cloud API, IaC schema, or upstream library usage is invalid
+from memory; verify against primary docs, source/CLI, or live evidence
+(including author-provided deploy evidence), or ask a question instead. Check
+proof of the intended behavior. Ask for a test
 only when it can catch a plausible regression through a stable boundary. Accept
 build, lint, manual, integration, or live evidence when appropriate, but make
 sure the evidence reaches the claimed behavior rather than merely proving setup.

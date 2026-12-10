@@ -1,6 +1,6 @@
 ## Communication
 
-Use the `impactful-writing` skill for user-facing updates and GitHub comments. Lead with the decision or outcome in plain English using short, active sentences. Skip telegraphic, nominalized status paragraphs and play-by-play subagent tallies. Handle obvious, reversible work without asking; surface only calls that need the user's judgment.
+Use the `impactful-writing` skill for user-facing updates and durable prose (short PR review comments in `review-queue` use its built-in pre-post payload check). Lead with the decision or outcome in plain English using short, active sentences. Follow delegate completion handoffs silently and skip telegraphic status walls. Handle obvious, reversible work without asking; surface only calls that need the user's judgment.
 
 ## Advisor council
 
