@@ -161,60 +161,6 @@
         remove-references-to -t ${pkgs.stdenv.cc} "$bin"
       done
     '';
-  appTrampolinePackage = pkgs.writeShellApplication {
-    name = "dotfiles-mac-app-trampolines";
-    runtimeInputs = [pkgs.coreutils];
-    text = ''
-      set -euo pipefail
-
-      usage() {
-        printf 'usage: %s sync-trampolines SOURCE_DIR TARGET_DIR\n' "$0" >&2
-      }
-
-      if [[ "''${1:-}" != sync-trampolines || $# -ne 3 ]]; then
-        usage
-        exit 2
-      fi
-
-      source_dir="$2"
-      target_dir="$3"
-      mkdir -p "$target_dir"
-
-      shopt -s nullglob
-      for source_app in "$source_dir"/*.app; do
-        app_name="$(basename "$source_app")"
-        bundle_name="''${app_name%.app}"
-        target_app="$target_dir/$app_name"
-        executable="$target_app/Contents/MacOS/open-source-app"
-
-        rm -rf "$target_app"
-        mkdir -p "$target_app/Contents/MacOS"
-
-        cat >"$target_app/Contents/Info.plist" <<PLIST
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-      <plist version="1.0">
-      <dict>
-        <key>CFBundleExecutable</key>
-        <string>open-source-app</string>
-        <key>CFBundleIdentifier</key>
-        <string>com.thesogu.dotfiles.trampoline.$bundle_name</string>
-        <key>CFBundleName</key>
-        <string>$bundle_name</string>
-        <key>CFBundlePackageType</key>
-        <string>APPL</string>
-      </dict>
-      </plist>
-      PLIST
-
-        cat >"$executable" <<SCRIPT
-      #!/bin/sh
-      exec /usr/bin/open "$source_app" --args "\$@"
-      SCRIPT
-        chmod +x "$executable"
-      done
-    '';
-  };
 in {
   imports = [
     inputs.darwin-modules.darwinModules.colemak-dh
@@ -308,9 +254,6 @@ in {
 
   nixpkgs.config.allowUnsupportedSystem = true;
   nixpkgs.overlays = lib.attrValues overlays;
-  system.activationScripts.postActivation.text = lib.mkAfter ''
-    ${appTrampolinePackage}/bin/dotfiles-mac-app-trampolines sync-trampolines "/Applications/Nix Apps" "/Applications/Nix Trampolines"
-  '';
   nix = {
     enable = false; # must be false with determinate nix trying that out :shrug:
     package = pkgs.nixVersions.stable;
@@ -560,19 +503,13 @@ in {
         enabled = true;
         config = {
           enabled = true;
-          binaryPath = lib.getExe hmArgs.config.programs.claude-code.finalPackage;
+          binaryPath = "${hmArgs.config.home.profileDirectory}/bin/${hmArgs.config.programs.claude-code.finalPackage.meta.mainProgram or "claude"}";
         };
       };
       defaultThreadEnvMode = "worktree";
       idleCompaction = "beforeCacheExpires";
       compactIdleThreads = true;
     };
-    targets.darwin.copyApps.enableChecks = false;
-    home.activation.trampolineApps = inputs.home-manager.lib.hm.dag.entryAfter ["writeBoundary"] ''
-      fromDir="$HOME/Applications/Home Manager Apps"
-      toDir="$HOME/Applications/Home Manager Trampolines"
-      ${appTrampolinePackage}/bin/dotfiles-mac-app-trampolines sync-trampolines "$fromDir" "$toDir"
-    '';
     dotfiles.shell = {
       enable = true;
       shell_scripts.enable = false;

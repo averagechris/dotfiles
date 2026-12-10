@@ -12,8 +12,12 @@
   };
   telemetryArgs = lib.concatStringsSep " " (lib.mapAttrsToList (name: value: "${name}=${value}") telemetryEnvironment);
   t3code = inputs.t3-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.t3code;
-  opencode = lib.getExe config.programs.opencode.package;
-  opencodeWithOpenrouter = pkgs.writeShellScript "t3code-opencode" ''
+  opencodeProgram =
+    if config.programs.opencode.package != null
+    then config.programs.opencode.package.meta.mainProgram or "opencode"
+    else "opencode";
+  opencodeProfileBin = "${config.home.profileDirectory}/bin/${opencodeProgram}";
+  opencodeWithOpenrouter = pkgs.writeShellScriptBin "t3code-opencode" ''
     set +x
     if [[ ! -r ${lib.escapeShellArg cfg.openrouterApiKeyFile} ]]; then
       echo "T3 Code OpenCode: OpenRouter key file is unreadable" >&2
@@ -25,7 +29,7 @@
       exit 1
     fi
     export OPENROUTER_API_KEY
-    exec ${opencode} "$@"
+    exec ${lib.escapeShellArg opencodeProfileBin} "$@"
   '';
 in {
   options.dotfiles.t3code.openrouterApiKeyFile = lib.mkOption {
@@ -39,6 +43,14 @@ in {
   };
 
   config = {
+    assertions = [
+      {
+        assertion = config.programs.opencode.enable && config.programs.opencode.package != null;
+        message = "dotfiles.t3code requires programs.opencode.enable = true with a non-null package so opencode is present in home.profileDirectory.";
+      }
+    ];
+
+    home.packages = lib.optional (cfg.openrouterApiKeyFile != null) opencodeWithOpenrouter;
     home.sessionVariables = telemetryEnvironment;
 
     # Finder launches need the flags in each new GUI login session.
@@ -62,8 +74,8 @@ in {
           enabled = true;
           binaryPath =
             if cfg.openrouterApiKeyFile == null
-            then opencode
-            else opencodeWithOpenrouter;
+            then opencodeProfileBin
+            else "${config.home.profileDirectory}/bin/t3code-opencode";
         };
       };
     };

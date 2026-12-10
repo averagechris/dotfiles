@@ -60,8 +60,11 @@ nh darwin switch . --hostname taro
 ```
 
 Log out and back in if Colemak-DH is not visible. Keep U.S. as a fallback input
-source. Follow the [App Management guide](troubleshooting/home-manager-app-management.md)
-if Home Manager needs macOS permission.
+source. Home Manager symlinks managed apps into `~/Applications/Home Manager Apps`
+and syncs Raycast/Spotlight trampolines into `~/Applications/Home Manager Trampolines`
+so notarized app updates do not hit macOS App Management permission failures. Follow
+the [App Management guide](troubleshooting/home-manager-app-management.md) if
+migrating from an earlier `copyApps` directory.
 
 Git and jj use `Chris Cummings <chris@thesogu.com>`. Signing is disabled until a
 personal key is enrolled. First activation needs no encrypted secrets. Personal
