@@ -21,23 +21,11 @@ NC='\033[0m'
 SECRETS=(
   "openrouter-api-key-work.age"
   "openrouter-api-key-personal.age"
-  "fastmail_password.age"
-  "fastmail_primary_address.age"
   "gpg-private-key.age"
   "gpg-key-id.age"
   "granola-token.age"
   "cachix-auth-token.age"
   "thorny/zeroclaw-env.age"
-  "trainwreck/telegram-bot-token.age"
-  "trainwreck/telegram-bot-token-staging.age"
-  "trainwreck/telegram-user-ids.age"
-  "trainwreck/kagi-api-token.age"
-  "trainwreck/gateway-auth-token.age"
-  "trainwreck/imgflip-username.age"
-  "trainwreck/imgflip-password.age"
-  "trainwreck/grem-AGENTS.md.age"
-  "trainwreck/grem-SOUL.md.age"
-  "trainwreck/grem-TOOLS.md.age"
 )
 
 log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }

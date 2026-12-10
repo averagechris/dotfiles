@@ -13,15 +13,8 @@ let
 
   # All keys that should have access to shared secrets (openrouter, etc.)
   all-keys = systems-keys ++ trainwreck-keys ++ [suremac-key tater-key];
-
-  # Systems keys plus tater for fastmail access
-  systems-keys-plus-tater = systems-keys ++ [tater-key];
 in {
-  "fastmail_password.age".publicKeys = systems-keys-plus-tater;
-  "fastmail_primary_address.age".publicKeys = systems-keys-plus-tater;
-
   # Shared secrets (accessible from all machines)
-  "circleci-token.age".publicKeys = all-keys;
   "gpg-private-key.age".publicKeys = all-keys;
   "gpg-key-id.age".publicKeys = all-keys;
 

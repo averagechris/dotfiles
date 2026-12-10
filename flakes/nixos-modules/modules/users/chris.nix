@@ -19,12 +19,6 @@
     };
   };
 
-  config.age.secrets.fastmail_password = {
-    file = ../../../../secrets/fastmail_password.age;
-    group = "users";
-    owner = "chris";
-  };
-
   config.home-manager.users."chris" = {...}: {
     _module.args = {inherit (config.age) secrets;};
     programs.git.settings.commit.gpgsign = true;
