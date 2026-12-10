@@ -994,6 +994,10 @@ To provide a CircleCI token non-interactively, set:
 dotfiles.opencode.circleciTokenFile = "/run/agenix/circleci-token";
 ```
 
+No host sets this today, and the repo no longer ships a `circleci-token.age`
+secret. To use it, add the secret to `secrets/secrets.nix`, declare it with
+`age.secrets`, and point this option at its path.
+
 The module exports `CIRCLECI_TOKEN` from that file in both Bash and Zsh shell initialization. This supports the `circleci` CLI and the optional OpenCode CircleCI MCP integration when enabled.
 
 Local MCP servers that are distributed as npm packages use a repo-managed
