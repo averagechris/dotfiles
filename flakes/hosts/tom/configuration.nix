@@ -15,14 +15,24 @@
     ./hardware.nix
   ];
 
-  # calibre-web 0.6.27b0 declares requests < 2.33, while nixpkgs currently
+  # calibre-web 0.6.27 declares requests < 2.33, while nixpkgs currently
   # provides requests 2.33.1. Relax the upstream runtime metadata until nixpkgs
   # carries a compatible package fix.
+  # Also clear flask-wtf's broken flag for wtforms < 3.3.0; upstream nixpkgs
+  # reverted it in e97134b5f1 (builds fine with wtforms 3.2 and 3.3), which has
+  # not reached nixos-unstable yet.
   nixpkgs.overlays = [
     (final: prev: {
-      calibre-web = prev.calibre-web.overridePythonAttrs (old: {
-        pythonRelaxDeps = (old.pythonRelaxDeps or []) ++ ["requests"];
-      });
+      calibre-web =
+        (prev.calibre-web.override {
+          python3Packages = prev.python3Packages.overrideScope (_: pyPrev: {
+            flask-wtf = pyPrev.flask-wtf.overrideAttrs (old: {
+              meta = (old.meta or {}) // {broken = false;};
+            });
+          });
+        }).overridePythonAttrs (old: {
+          pythonRelaxDeps = (old.pythonRelaxDeps or []) ++ ["requests"];
+        });
     })
   ];
 

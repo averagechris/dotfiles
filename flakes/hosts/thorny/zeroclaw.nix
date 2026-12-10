@@ -10,7 +10,7 @@
   ...
 }: let
   codexPackage = import ./packages/codex.nix {inherit pkgs;};
-  zeroclawPackage = inputs.zeroclaw.packages.${pkgs.stdenv.hostPlatform.system}.zeroclaw.overrideAttrs {
+  zeroclawPackage = inputs.zeroclaw.packages.${pkgs.stdenv.hostPlatform.system}.zeroclaw.overrideAttrs (old: {
     # nixpkgs' cargo hook now links aws-lc-sys and libsqlite3-sys against
     # system libraries this flake does not ship. Keep the bundled builds.
     dontCargoUseSystemLibs = true;
@@ -21,7 +21,8 @@
       "--features"
       "agent-runtime,channel-telegram,schema-export"
     ];
-  };
+    meta = (old.meta or {}) // {mainProgram = "zeroclaw";};
+  });
 
   memoPackage = import ../../base-lib/packages/memo.nix {
     package = inputs.memo.packages.${pkgs.stdenv.hostPlatform.system}.default;
