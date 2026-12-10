@@ -19,14 +19,18 @@ launches. T3 Code dev servers started from that shell inherit the flags too.
 Mobile diagnostics and T3 Connect activity publishing have their own controls.
 
 The shared Home Manager module enables the OpenCode provider and sets its binary
-path to the host's existing `programs.opencode.package`. Upstream T3 Code
-requires OpenCode 2.0.18 or newer for its OpenCode 2 integration. Authenticate
-OpenCode on each host before starting threads. Home Manager merges the provider
-settings into `~/.t3/userdata/settings.json` during activation.
+path through the active Home Manager profile (`<home.profileDirectory>/bin/opencode`,
+which resolves to `/etc/profiles/per-user/chris/bin/opencode` on hosts using
+`home-manager.useUserPackages`). Upstream T3 Code requires OpenCode 2.0.18 or
+newer for its OpenCode 2 integration. Authenticate OpenCode on each host before
+starting threads. Home Manager merges the provider settings into
+`~/.t3/userdata/settings.json` during activation, and profile paths keep those
+entries stable as flake pins update across switches.
 
-On `suremac`, Home Manager also enables the Claude provider with the pinned
-Claude Code CLI. Sign in with the Sure organization before starting a Claude
-thread. See [Claude Code on suremac](claude-code.md).
+On `suremac`, Home Manager also enables the Claude provider using the active
+profile binary (`<home.profileDirectory>/bin/claude`) installed by
+`programs.claude-code`. Sign in with the Sure organization before starting a
+Claude thread. See [Claude Code on suremac](claude-code.md).
 
 Codex, OpenCode, and Claude threads can use the shared `review-queue` skill to review
 assigned GitHub PRs. The skill uses T3's inline HTML for clickable advisor
@@ -39,12 +43,15 @@ access in the task prompt, and use a persistent copy of the skill on the
 executor. Automatic approval requires an action that can attach the review to
 the reviewed commit. T3's native review action currently has no commit field.
 
-On `suremac` and `tater`, the shared module instead points T3 Code at an
-OpenCode launcher. The launcher reads the existing owner-only agenix OpenRouter
-key file when T3 starts OpenCode and exports `OPENROUTER_API_KEY` only to that
-process. The Nix store contains the key file path, never the key value. A
-missing or empty key makes the launcher fail without printing the value.
-Other hosts continue to use the OpenCode package directly.
+On `suremac` and `tater`, the shared module instead installs `t3code-opencode`
+into the active Home Manager profile and points T3 Code at
+`<home.profileDirectory>/bin/t3code-opencode`. The launcher reads the existing
+owner-only agenix OpenRouter key file when T3 starts OpenCode, exports
+`OPENROUTER_API_KEY` only to that process, and execs
+`<home.profileDirectory>/bin/opencode`. The Nix store contains the key file
+path, never the key value. A missing or empty key makes the launcher fail
+without printing the value. Other hosts point directly at
+`<home.profileDirectory>/bin/opencode`.
 
 `suremac` also declares its worktree default and idle-compaction preferences.
 It clears the previously configured external OpenCode URL so T3 starts its own

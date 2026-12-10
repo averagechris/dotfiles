@@ -488,18 +488,16 @@ compiler reference scrubbed from the executables under the app bundle's standard
 `Contents/MacOS` directory; the app bundle, CLI tools, shell integration, terminfo
 propagation, and Home Manager WezTerm configuration are unchanged.
 
-`suremac` keeps app-launcher behavior with a small shell-based trampoline helper
-that runs during the nix-darwin and Home Manager activation phases. The helper
-rebuilds Spotlight/Launchpad-friendly trampoline apps for symlinked Nix app
-directories and refreshes matching Nix-pinned Dock entries when app store paths
-change. This avoids pulling a Common Lisp runtime into the host closure.
-
-The helper still uses `dockutil` for Dock relinking. The nixpkgs `dockutil`
-binary only needs the system Swift runtime at execution time, but its build
-leaves an extra Nix Swift runtime `LC_RPATH` in the binary. `suremac` installs a
-copied `dockutil` with that rpath removed; `dockutil --version` still resolves
-against system Swift libraries, while the large Swift/clang/Apple SDK closure is
-no longer retained.
+Darwin hosts (`suremac` and `taro`) use `targets.darwin.linkApps` instead of
+`targets.darwin.copyApps` via the shared `darwin-apps.nix` Home Manager module.
+Symlinking `~/Applications/Home Manager Apps` avoids macOS App Management TCC
+failures when notarized Nix app bundles (such as T3 Code) update. A small
+shell-based trampoline helper runs after `linkGeneration` to sync
+Raycast/Spotlight-searchable app trampolines (with copied `.icns` icons and
+pruned stale entries) into `~/Applications/Home Manager Trampolines`. For
+symlinked bundles whose resolved Nix store path does not end in `.app` (such as
+`t3code`'s `../libexec/t3code`), the trampoline executes `CFBundleExecutable`
+directly rather than delegating to `/usr/bin/open`.
 
 ## Rust and dev cache management
 

@@ -2,6 +2,7 @@
   imports = [
     ./agent-workflows.nix
     ./codex
+    ./darwin-apps.nix
     ./gui
     ./gander.nix
     ./gpg.nix
