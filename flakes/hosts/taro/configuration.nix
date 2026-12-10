@@ -263,7 +263,6 @@ in {
     };
     dotfiles.wezterm.enable = true;
     programs.wezterm.package = weztermPackage;
-    dotfiles.gander.enable = true;
     dotfiles.devCache = {
       enable = true;
       cargoSweep.roots = [
@@ -309,7 +308,6 @@ in {
     dotfiles.agentSkills.linear-admin.enable = false;
     dotfiles.codex.enable = true;
     programs.opencode.enable = true;
-    programs.pi.enable = true;
     dotfiles.agentSkills.memo.source = inputs.memo + "/skills/memo";
     dotfiles.opencode.agentTools = with pkgs; [
       {

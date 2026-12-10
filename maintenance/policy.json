@@ -27,7 +27,6 @@
     "flake.lock"
   ],
   "manual_packages": [
-    "flakes/base-lib/packages/pi-coding-agent.nix",
     "flakes/base-lib/packages/helium-bin.nix"
   ],
   "native_hosts": {

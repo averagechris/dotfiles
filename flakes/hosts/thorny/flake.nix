@@ -13,7 +13,6 @@
       inputs.home-manager.follows = "home-manager";
       inputs.opencode.follows = "base-lib/opencode";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     home-manager.follows = "base-lib/home-manager";
@@ -23,17 +22,9 @@
     deploy-rs.follows = "base-lib/deploy-rs";
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
-    gander.follows = "hm-modules/gander";
     fleet = {
       url = "github:averagechris/averagechris.github.io";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Fleet's publishing/build apps use this package internally; it is not
-    # installed as a host CLI.
-    fleet-srht = {
-      url = "github:averagechris/srht";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
     };
     hyprland = {
       # Match tater's pinned Hyprland so the shared workstation config and
@@ -59,10 +50,6 @@
     };
     pip-chrome-extension = {
       url = "github:averagechris/pip-chrome-extension";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    hister = {
-      url = "github:averagechris/hister";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     t3-code-nix = {
@@ -182,7 +169,6 @@
           } ''
             python3 ${../../hm-modules/modules/opencode/tests/check-deployed-skills.py} ${manifest}
             memo --help > /dev/null
-            showboat --help > /dev/null
             grep -Fq '## Coding models' ${personal.instructions}
             grep -Fq 'direnv exec <workdir> <command>' ${personal.instructions}
             grep -Fq -- '--store default' ${personal.instructions}

@@ -11,7 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const DEFAULT_COOLDOWN_DAYS: i64 = 7;
-const DEFAULT_COOLDOWN_INPUTS: &str = "pi,pi-coding-agent";
+const DEFAULT_COOLDOWN_INPUTS: &str = "";
 
 #[derive(Debug)]
 struct Config {

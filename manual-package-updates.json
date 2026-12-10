@@ -1,37 +1,6 @@
 {
   "packages": [
     {
-      "name": "pi-coding-agent",
-      "enabled": true,
-      "kind": "archive",
-      "file": "flakes/base-lib/packages/pi-coding-agent.nix",
-      "cooldown": true,
-      "latest": {
-        "kind": "github-release",
-        "owner": "earendil-works",
-        "repo": "pi",
-        "stripPrefix": "v"
-      },
-      "assets": [
-        {
-          "system": "aarch64-darwin",
-          "url": "https://github.com/earendil-works/pi/releases/download/v{version}/pi-darwin-arm64.tar.gz"
-        },
-        {
-          "system": "x86_64-darwin",
-          "url": "https://github.com/earendil-works/pi/releases/download/v{version}/pi-darwin-x64.tar.gz"
-        },
-        {
-          "system": "aarch64-linux",
-          "url": "https://github.com/earendil-works/pi/releases/download/v{version}/pi-linux-arm64.tar.gz"
-        },
-        {
-          "system": "x86_64-linux",
-          "url": "https://github.com/earendil-works/pi/releases/download/v{version}/pi-linux-x64.tar.gz"
-        }
-      ]
-    },
-    {
       "name": "notion-cli",
       "enabled": true,
       "kind": "archive",
@@ -106,17 +75,6 @@
           "url": "https://registry.npmjs.org/sentry/-/sentry-{version}.tgz"
         }
       ]
-    },
-    {
-      "name": "showboat",
-      "enabled": false,
-      "kind": "go-module",
-      "file": "flakes/base-lib/packages/showboat.nix",
-      "cooldown": true,
-      "latest": {
-        "kind": "manual"
-      },
-      "note": "Go module vendorHash automation is intentionally not enabled yet."
     }
   ]
 }

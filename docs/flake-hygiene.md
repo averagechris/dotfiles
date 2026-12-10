@@ -22,7 +22,7 @@ check aggregation.
 
 Darwin hosts should follow `darwin-modules` instead of `nixos-modules` when they
 import it. If a host pins a package flake that is already exposed by `hm-modules`
-(for example `starship-jj`, `linear-cli`, or `gander`), make the host input
+(for example `starship-jj` or `linear-cli`), make the host input
 follow the `hm-modules/...` input so the root lock keeps one node.
 
 The `nixos-modules` and `darwin-modules` flakes export local module paths. The host
@@ -46,18 +46,19 @@ Host inputs that are intentionally shared by multiple hosts should also be roote
 once in the top-level aggregator and followed from each path flake. Current shared
 examples include `nixos-hardware`, `disko`, and the pinned Hyprland desktop inputs
 used by both `tater` and `thorny` (`hyprland`, `Hyprspace`, `hypridle`, `anyrun`,
-and `pip-chrome-extension`). Root shared package inputs such as `ctx` the same
+and `pip-chrome-extension`). Root shared package inputs such as `rdny` or `memo` the same
 way when multiple hosts consume them directly. For Hyprland ecosystem flakes that
 use `nix-systems/default-linux`, also root a shared `systems` input and make each
 consumer follow it. This keeps standalone host flakes usable while avoiding
 duplicate transitive lock graphs in the root flake.
 
 The shared `fleet` website input is rooted once in the top-level aggregator
-and followed by consumers. It now exposes `flake-utils` and a separate `fleet`
-CLI input; add one root `fleet-cli` input and follow its `nixpkgs`, `flake-utils`, and
-`srht` inputs to the shared graph (`fleet-srht` remains the SourceHut package
-alias). A child flake such as `rdny` exposes `fleet` but no direct SourceHut CLI
-input, so root only its `fleet` input and do not invent a direct override.
+and followed by consumers. It exposes `flake-utils` and a separate `fleet`
+CLI input; add one root `fleet-cli` input and follow its `nixpkgs`,
+`flake-utils`, and `srht` inputs to the shared graph (`fleet-srht` remains a
+root-only lock-dedupe alias for `fleet-cli`'s transitive `srht` input). A child
+flake such as `rdny` exposes `fleet`, so root only its `fleet` input and do not
+invent a direct override.
 Helix comes from the shared nixpkgs pin. Its Home Manager module selects a
 subset of nixpkgs' locked grammars before the runtime is assembled.
 

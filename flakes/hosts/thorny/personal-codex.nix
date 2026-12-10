@@ -69,8 +69,6 @@
     maintenance, and do not report usage metrics or remind the owner about it.
     Mention it only if asked, or if a material failure affects the task. Never
     store credentials, secrets, or another person's private information.
-
-    Use `showboat` to create a shareable work record when requested.
   '';
   config = inputs.home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
@@ -123,5 +121,5 @@ in
   assert valid; {
     instructions = config.config.home.file.".codex/AGENTS.md".source;
     skills = renderedSkills;
-    packages = [memoPackage pkgs.showboat];
+    packages = [memoPackage];
   }

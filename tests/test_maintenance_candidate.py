@@ -60,7 +60,7 @@ class CandidateTests(unittest.TestCase):
         policy_path = Path(__file__).resolve().parents[1] / "maintenance/policy.json"
         policy = json.loads(policy_path.read_text())
         policy["canonical_locks"] = ["flake.lock", CHILD]
-        policy["manual_packages"] = ["flakes/base-lib/packages/pi-coding-agent.nix", "flakes/base-lib/packages/helium-bin.nix"]
+        policy["manual_packages"] = ["flakes/base-lib/packages/helium-bin.nix"]
         (self.trusted / "maintenance/policy.json").write_text(json.dumps(policy))
         (self.trusted / "flake.lock").write_text(json.dumps(lock(), indent=2, sort_keys=True) + "\n")
         (self.trusted / CHILD).write_text(json.dumps(lock(root=False), indent=2, sort_keys=True) + "\n")

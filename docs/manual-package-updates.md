@@ -79,9 +79,9 @@ updater alone never authorizes lifting a hold or merging its output.
 
 Manual package updates share the same default cooldown window as fast-moving
 flake inputs: 7 days unless overridden with `--cooldown-days` or
-`FLAKE_UPDATE_COOLDOWN_DAYS`. The default gated flake inputs are `pi` and
-`pi-coding-agent`; override the whole list with `--cooldown-inputs` or
-`FLAKE_UPDATE_COOLDOWN_INPUTS`. Manifest packages opt into cooldowns with
+`FLAKE_UPDATE_COOLDOWN_DAYS`. No flake inputs are cooldown-gated by default;
+pass `--cooldown-inputs` or set `FLAKE_UPDATE_COOLDOWN_INPUTS` to gate specific
+flake inputs. Manifest packages opt into cooldowns with
 `"cooldown": true` and can override the global day count with `"cooldownDays"`.
 GitHub-release packages use release `published_at` timestamps and select the
 newest non-prerelease version that is at least the cooldown age; a newer release
@@ -95,20 +95,15 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 | Package | File | Status |
 | --- | --- | --- |
-| `pi-coding-agent` / `pi` | `flakes/base-lib/packages/pi-coding-agent.nix` | Enabled; latest version from GitHub releases |
 | `notion-cli` | `flakes/base-lib/packages/notion-cli.nix` | Enabled; requires explicit `--manual-version` |
 | `helium-bin` | `flakes/base-lib/packages/helium-bin.nix` | Enabled; latest version from GitHub releases |
 | `pup` | `flakes/base-lib/packages/pup.nix` | Enabled; requires explicit `--manual-version` |
-| `showboat` | `flakes/base-lib/packages/showboat.nix` | Manifest entry is disabled; Go `vendorHash` automation not enabled yet |
-
-`showboat` lives in a separate package file so it can be enrolled later without
-refactoring the overlay, but its Go `vendorHash` update loop is not automated
-yet.
+| `sentry` | `flakes/base-lib/packages/sentry.nix` | Enabled; requires explicit `--manual-version` |
 
 ## Maintained fork inputs
 
-The 2026-10-09 fork review updates pin `ctx`, `hister`, `linear-cli`,
-`starship-jj`, and `zeroclaw` to their merged upstream-review changes. Keep
+The 2026-10-09 fork review updates pin `linear-cli`, `starship-jj`, and
+`zeroclaw` to their merged upstream-review changes. Keep
 these revisions consistent in the root lock and every standalone host or
 shared-module lock that consumes them. ZeroClaw also has an explicit revision
 in `flakes/hosts/thorny/flake.nix`; advance that URL when updating its lock.

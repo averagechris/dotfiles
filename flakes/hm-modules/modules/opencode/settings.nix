@@ -124,15 +124,6 @@ in
         disabled = true;
       };
 
-      # Gander - live jj code review session (routes to the workspace's
-      # running gander TUI by cwd; snapshot fallback without one). Fails
-      # harmlessly at startup outside jj repos.
-      gander = {
-        type = "local";
-        command = ["gander" "mcp"];
-        disabled = true;
-      };
-
       github = {
         type = "remote";
         url = "https://api.githubcopilot.com/mcp/";

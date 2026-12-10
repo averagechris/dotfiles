@@ -808,10 +808,6 @@
           "base-lib",
           "flake-utils"
         ],
-        "gander": [
-          "hm-modules",
-          "gander"
-        ],
         "hm-modules": "hm-modules",
         "home-manager": [
           "base-lib",

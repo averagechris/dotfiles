@@ -10,12 +10,8 @@
       inputs.darwin-modules.follows = "darwin-modules";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
       inputs.linear-cli.follows = "hm-modules/linear-cli";
-      inputs.gander.follows = "hm-modules/gander";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
-      inputs.ctx.follows = "ctx";
       inputs.rdny.follows = "rdny";
-      inputs.nitter-link.follows = "nitter-link";
       inputs.t3-code-nix.follows = "t3-code-nix";
       inputs.memo.follows = "memo";
     };
@@ -26,10 +22,7 @@
       inputs.darwin-modules.follows = "darwin-modules";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
       inputs.linear-cli.follows = "hm-modules/linear-cli";
-      inputs.gander.follows = "hm-modules/gander";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
-      inputs.nitter-link.follows = "nitter-link";
       inputs.memo.follows = "memo";
       inputs.t3-code-nix.follows = "t3-code-nix";
     };
@@ -40,7 +33,6 @@
       inputs.hm-modules.follows = "hm-modules";
       inputs.nixos-hardware.follows = "nixos-hardware";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
-      inputs.gander.follows = "hm-modules/gander";
     };
     thorny = {
       url = "path:./flakes/hosts/thorny";
@@ -49,9 +41,7 @@
       inputs.hm-modules.follows = "hm-modules";
       inputs.nixos-hardware.follows = "nixos-hardware";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
-      inputs.gander.follows = "hm-modules/gander";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
       inputs.hyprland.follows = "hyprland";
       inputs.Hyprspace.follows = "Hyprspace";
       inputs.hypridle.follows = "hypridle";
@@ -85,18 +75,14 @@
       inputs.hm-modules.follows = "hm-modules";
       inputs.nixos-hardware.follows = "nixos-hardware";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
-      inputs.gander.follows = "hm-modules/gander";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
       inputs.hyprland.follows = "hyprland";
       inputs.Hyprspace.follows = "Hyprspace";
       inputs.hypridle.follows = "hypridle";
       inputs.anyrun.follows = "anyrun";
       inputs.pip-chrome-extension.follows = "pip-chrome-extension";
       inputs.disko.follows = "disko";
-      inputs.ctx.follows = "ctx";
       inputs.rdny.follows = "rdny";
-      inputs.nitter-link.follows = "nitter-link";
       inputs.systems.follows = "systems";
       inputs.memo.follows = "memo";
       inputs.t3-code-nix.follows = "t3-code-nix";
@@ -136,9 +122,7 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.home-manager.follows = "base-lib/home-manager";
       inputs.opencode.follows = "base-lib/opencode";
-      inputs.nitter-link.follows = "nitter-link";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
     };
     darwin-modules.url = "path:./flakes/darwin-modules";
 
@@ -154,12 +138,6 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    ctx = {
-      url = "github:averagechris/ctx";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.fleet.follows = "fleet";
-    };
     fleet = {
       url = "github:averagechris/averagechris.github.io";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -172,8 +150,8 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.srht.follows = "fleet-srht";
     };
-    # Fleet's publishing/build apps use this package internally; hosts do not
-    # install it as the SourceHut CLI.
+    # Retained only in the root lock to keep fleet-cli's transitive srht input
+    # off SourceHut and deduplicated against the shared nixpkgs/fleet pins.
     fleet-srht = {
       url = "github:averagechris/srht";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -210,13 +188,6 @@
     pip-chrome-extension = {
       url = "github:averagechris/pip-chrome-extension";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nitter-link = {
-      url = "github:averagechris/nitter-link/v0.1.4";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
     };
     t3-code-nix = {
       url = "github:LisaScheers/t3-code-nix";

@@ -10,11 +10,9 @@
 - [cache policy](/docs/cache-policy.md) - Nix cache/key/builder matrix, CI pull/publish policy, and observability fields
 - [codex](/docs/codex.md) - Codex Home Manager module, shared guidance and skills, and preserved desktop configuration
 - [Codex Cloud](/docs/codex-cloud.md) - Reproducible Linux tooling and advisor council setup for managed environments
-- [ctx](/docs/ctx.md) - Ctx local agent-history search CLI package and frequent background indexing job
 - [deploy](/docs/deploy.md) - deploy-rs, quiet deploy wrapper, Darwin switch notes, and activation wrapper architecture
 - [flake performance audit](/docs/flake-performance-audit.md) - 2026-07-09
   flake performance findings, benchmark caveats, and SourceHut burn-down
-- [gander](/docs/gander.md) - Gander jj review TUI Home Manager module, package input, and Colemak keybindings
 - [granola](/docs/granola.md) - Granola CLI Home Manager module, shell completions, agenix token seeding, suremac note sync, and historical/live meeting skills
 - [grem](grem.md) - Work preferences reference, Michi-derived draft, and explicit review and adoption process
 - [helium](/docs/helium.md) - Helium browser packaging and configuration on NixOS
@@ -34,7 +32,6 @@
 - [notion-cli](/docs/notion-cli.md) - Notion CLI package, suremac installation, usage, and update notes
 - [opencode](/docs/opencode.md) - OpenCode module configuration, skills, and MCP integrations
 - [opencode patch lifecycle](/docs/opencode-patches.md) - Local upstream patches, validation, rationale, and removal criteria
-- [pi](/docs/pi.md) - Pi coding agent package, Home Manager settings, OpenRouter credentials, resources, and wrappers
 - [pup](/docs/pup.md) - Datadog Pup CLI package, suremac Home Manager installation, OpenCode tool exposure, and update notes
 - [rdny](/docs/rdny.md) - rdny browser automation CLI package input, Home Manager module, host config, and OpenCode skill
 - [gpg-signing](/docs/gpg-signing.md) - GPG signing setup for git and jj commits with agenix

@@ -686,7 +686,6 @@ in {
     # Use the unified Hyprland workstation configuration
     dotfiles.hyprland-workstation.enable = true;
     dotfiles.hyprland-workstation.terminal = "ghostty";
-    dotfiles.gander.enable = true;
     # sccache + daily cleanup (nix user GC, cargo sweep). The docker phase
     # prunes images/volumes via the real docker daemon.
     dotfiles.devCache.enable = true;
@@ -872,35 +871,10 @@ in {
         description = "remember lasting workflow context";
       }
     ];
-    dotfiles.ctx = {
-      enable = true;
-      # nixpkgs' cargo hook now links libsqlite3-sys against a system SQLite
-      # that ctx does not ship. Keep its bundled build.
-      package = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx.overrideAttrs {
-        dontCargoUseSystemLibs = true;
-      };
-      index.enable = true;
-    };
     programs.meganz.enable = true;
     programs.gh.enable = true;
     programs.helium.enable = true;
     programs.helium.extension-simple-pip-helper.enable = true;
-    programs.nitter-link = {
-      enable = true;
-      chromiumBrowsers.helium = {
-        enable = true;
-        extensionPackage = inputs.nitter-link.packages.${pkgs.stdenv.hostPlatform.system}.chrome-extension;
-        stablePath = "/home/chris/.config/net.imput.helium/nitter-link";
-      };
-      firefoxBrowsers.zen = {
-        enable = true;
-        extensionPackage = inputs.nitter-link.packages.${pkgs.stdenv.hostPlatform.system}.firefox-extension;
-        temporaryManual = {
-          enable = true;
-          stablePath = "/home/chris/.config/zen/nitter-link-temporary";
-        };
-      };
-    };
     home.packages = [
       # Bluetooth and network management
       pkgs.overskride

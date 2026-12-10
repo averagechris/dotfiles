@@ -12,9 +12,7 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.home-manager.follows = "home-manager";
       inputs.opencode.follows = "base-lib/opencode";
-      inputs.nitter-link.follows = "nitter-link";
       inputs.fleet.follows = "fleet";
-      inputs.fleet-srht.follows = "fleet-srht";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     home-manager.follows = "base-lib/home-manager";
@@ -24,23 +22,9 @@
     deploy-rs.follows = "base-lib/deploy-rs";
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
-    gander.follows = "hm-modules/gander";
     fleet = {
       url = "github:averagechris/averagechris.github.io";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Fleet's publishing/build apps use this package internally; it is not
-    # installed as a host CLI.
-    fleet-srht = {
-      url = "github:averagechris/srht";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
-    ctx = {
-      url = "github:averagechris/ctx";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.fleet.follows = "fleet";
     };
     rdny = {
       url = "github:averagechris/rdny";
@@ -72,13 +56,6 @@
     pip-chrome-extension = {
       url = "github:averagechris/pip-chrome-extension";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nitter-link = {
-      url = "github:averagechris/nitter-link/v0.1.4";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
     };
     disko = {
       url = "github:nix-community/disko";

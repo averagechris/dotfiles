@@ -830,7 +830,7 @@ build time. Current examples include:
 - `teach`, for paced explanations that build a mental model from mechanics and,
   when needed, rationale
 - `recall`, for reconstructing current work state from live artifacts and bounded
-  ctx history
+  session history
 - `reflect`, for evidence-backed lessons and proposed process or tooling
   improvements; it waits for approval before applying anything
 - `interrogate-me`, for independent adversarial reviews routed through the
@@ -850,7 +850,6 @@ build time. Current examples include:
   `linear-organization`, `linear-planning`, and `linear-tracking` (registered by
   `dotfiles.linearCli`)
 - `rdny-browser` (registered by `dotfiles.rdny`)
-- `gander-review` and `gander-address-review` (registered by `dotfiles.gander`)
 - `databricks-cli` (registered globally, currently disabled on `suremac`)
 - `pup-cli`
 - `rust-cargo` (registered by `agent-workflows.nix` through the shared skill
