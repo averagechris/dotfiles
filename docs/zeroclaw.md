@@ -452,8 +452,8 @@ forwards only `GH_TOKEN` among the provider credentials in agenix.
 
 The owner Codex profile also receives the shared portable skills and personal
 memory and browser skills through complete directory links in
-`<owner workspace>/.agents/skills`. Its service PATH includes `memo` and
-`showboat`. The instructions use Thorny's Codex sub-agent guidance; no
+`<owner workspace>/.agents/skills`. Its service PATH includes `memo`. The
+instructions use Thorny's Codex sub-agent guidance; no
 OpenCode agent roster or job-specific integrations are installed. `memo` CLI
 access uses the owner's memo directory with an explicit store: project context
 belongs in the repository-selected project store, while `default` is for

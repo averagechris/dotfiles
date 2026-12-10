@@ -27,31 +27,15 @@
   investigatorText =
     replaceChecked [
       "Use only available OpenCode tools, skills, CLIs, and integrations."
-      "7. Treat `ctx` results only as leads. Verify them against a source in the assigned category before reporting a claim."
     ] [
       "Use only available tools, skills, CLIs, and integrations."
-      "7. Treat session-history results only as leads. Verify them against a source in the assigned category before reporting a claim."
     ] (builtins.readFile (whyDirectory + "/references/investigator-prompt-template.md"));
-  synthesizerText =
-    replaceChecked [
-      "7. Exclude agent-history conclusions unless an authoritative source verifies the claim. Keep unverified `ctx` results as leads or gaps."
-    ] [
-      "7. Exclude agent-history conclusions unless an authoritative source verifies the claim. Keep unverified session-history results as leads or gaps."
-    ] (builtins.readFile (whyDirectory + "/references/synthesizer-prompt-template.md"));
   explorerText =
     replaceChecked [
       "Use Glob to find directories and files, Grep to find key symbols, Read to understand the actual implementation."
     ] [
       "Use available file and search tools to find directories and symbols, then read the actual implementation."
     ] (builtins.readFile (howDirectory + "/references/explorer-prompt-template.md"));
-  historyText =
-    replaceChecked [
-      "Use `ctx` only as a cross-cutting lead source."
-      "A null search is limited by what `ctx` indexed and retained"
-    ] [
-      "Use available session-history search only as a cross-cutting lead source."
-      "A null search is limited by what the available history search indexed and retained"
-    ] (builtins.readFile (whyDirectory + "/references/sources/agent-history.md"));
 in {
   how = pkgs.runCommand "codex-how-source" {} ''
     cp -R ${howDirectory} "$out"
@@ -64,7 +48,5 @@ in {
     chmod -R u+w "$out"
     cp ${pkgs.writeText "codex-why-SKILL.md" whyText} "$out/SKILL.md"
     cp ${pkgs.writeText "codex-why-investigator-prompt.md" investigatorText} "$out/references/investigator-prompt-template.md"
-    cp ${pkgs.writeText "codex-why-synthesizer-prompt.md" synthesizerText} "$out/references/synthesizer-prompt-template.md"
-    cp ${pkgs.writeText "codex-why-agent-history.md" historyText} "$out/references/sources/agent-history.md"
   '';
 }

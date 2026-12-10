@@ -16,7 +16,7 @@ from maintenance.policy import SHARED_NODES, local_check, safe_path
 
 UPDATE_TIMEOUT = 4 * 60 * 60
 INPUT_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
-MANUAL_PACKAGES = ("pi-coding-agent", "helium-bin")
+MANUAL_PACKAGES = ("helium-bin",)
 
 
 class Candidate:

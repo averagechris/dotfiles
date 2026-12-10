@@ -326,29 +326,6 @@
         "type": "github"
       }
     },
-    "fleet-srht": {
-      "inputs": {
-        "fleet": [
-          "fleet"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1786033137,
-        "narHash": "sha256-EHah1RPqtHskPoLJkJFcyQJy1T3jUNqVS0zIHI0CxYc=",
-        "owner": "averagechris",
-        "repo": "srht",
-        "rev": "125f982de6fe846c55896cec9b5de746596b872b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "repo": "srht",
-        "type": "github"
-      }
-    },
     "fleet_2": {
       "inputs": {
         "flake-utils": "flake-utils_3",
@@ -428,29 +405,6 @@
         "url": "https://git.sr.ht/~averagechris/averagechris.srht.site"
       }
     },
-    "gander": {
-      "inputs": {
-        "fleet": [
-          "fleet"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1790741684,
-        "narHash": "sha256-zFzqScmN0Nz7JXNpSMudrF9xCaACWuVd1bjc3ADbBbc=",
-        "owner": "averagechris",
-        "repo": "gander",
-        "rev": "999039f1ea71949362f7de9c857eb63a9c2ec9d4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "repo": "gander",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -496,34 +450,6 @@
       "original": {
         "owner": "averagechris",
         "repo": "linear-cli",
-        "type": "github"
-      }
-    },
-    "nitter-link": {
-      "inputs": {
-        "flake-utils": [
-          "flake-utils"
-        ],
-        "fleet": [
-          "fleet"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "treefmt-nix": "treefmt-nix"
-      },
-      "locked": {
-        "lastModified": 1783741033,
-        "narHash": "sha256-UcfC7PjDrEXSJ6UuR2F++BrX7VF/+BNWjrs16/pssww=",
-        "owner": "averagechris",
-        "repo": "nitter-link",
-        "rev": "e627d315a2433dd4170d901a0ea9dbd9dd518784",
-        "type": "github"
-      },
-      "original": {
-        "owner": "averagechris",
-        "ref": "v0.1.4",
-        "repo": "nitter-link",
         "type": "github"
       }
     },
@@ -708,14 +634,11 @@
           "flake-utils"
         ],
         "fleet": "fleet",
-        "fleet-srht": "fleet-srht",
-        "gander": "gander",
         "home-manager": [
           "base-lib",
           "home-manager"
         ],
         "linear-cli": "linear-cli",
-        "nitter-link": "nitter-link",
         "nixpkgs": [
           "base-lib",
           "nixpkgs"
@@ -950,26 +873,6 @@
       "original": {
         "owner": "averagechris",
         "repo": "titlecase",
-        "type": "github"
-      }
-    },
-    "treefmt-nix": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1780220602,
-        "narHash": "sha256-eynAfOmbmxJnkp7YewvCEbShNnnYJ9gLLqkzsYtBPeM=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "db947814a175b7ca6ded66e21383d938df01c227",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
         "type": "github"
       }
     }

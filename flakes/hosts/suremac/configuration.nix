@@ -7,11 +7,6 @@
   sshKeys,
   ...
 }: let
-  # nixpkgs' cargo hook now links libsqlite3-sys against a system SQLite that
-  # ctx does not ship. Keep its bundled build.
-  ctxPackage = inputs.ctx.packages.${pkgs.stdenv.hostPlatform.system}.ctx.overrideAttrs {
-    dontCargoUseSystemLibs = true;
-  };
   rdnyPackage = inputs.rdny.packages.${pkgs.stdenv.hostPlatform.system}.rdny;
   surePeoplePackage = pkgs.writeShellApplication {
     name = "sure-people";
@@ -465,10 +460,7 @@ in {
   '';
 
   home-manager.users.chris = hmArgs @ {pkgs, ...}: let
-    tools = builtins.sort (a: b: a.name < b.name) (
-      builtins.filter (tool: !(builtins.elem tool.name ["gander" "ctx" "showboat"]))
-      hmArgs.config.dotfiles.opencode.agentTools
-    );
+    tools = builtins.sort (a: b: a.name < b.name) hmArgs.config.dotfiles.opencode.agentTools;
     toolNote = tool:
       "- `${tool.name}`" + lib.optionalString (tool.description != null) ": ${tool.description}";
     cliInstructions = ''
@@ -520,7 +512,6 @@ in {
     dotfiles.wezterm.enable = true;
     programs.wezterm.package = weztermPackage;
     dotfiles.macosHotkeys.enable = false;
-    dotfiles.gander.enable = true;
     dotfiles.devCache = {
       enable = true;
       sccache.cacheSize = "100G";
@@ -788,15 +779,6 @@ in {
         ${pkgs.coreutils}/bin/rm -f "$tmp"
       fi
     '';
-    programs.pi = {
-      enable = true;
-      openrouterApiKeyFile = config.age.secrets.openrouter-api-key.path;
-    };
-    dotfiles.ctx = {
-      enable = true;
-      package = ctxPackage;
-      index.enable = true;
-    };
     dotfiles.granola = {
       enable = true;
       tokenFile = config.age.secrets.granola-token.path;
@@ -872,11 +854,6 @@ in {
         description = "query and manage AWS services and infrastructure";
       }
       {
-        package = ctxPackage;
-        name = "ctx";
-        description = "agent history search CLI";
-      }
-      {
         package = kubectl;
         name = "kubectl";
         description = "inspect clusters, workloads, events, and logs";
@@ -907,11 +884,6 @@ in {
         description = "inspect and manage GitHub issues, pull requests, and CI";
       }
       {
-        package = pkgs.showboat;
-        name = "showboat";
-        description = "work documentation CLI";
-      }
-      {
         package = hmArgs.config.dotfiles.linearCli.package;
         name = "linear";
         description = "search and manage Linear issues, projects, and cycles";
@@ -924,14 +896,6 @@ in {
     ];
 
     programs.firefox.enable = false;
-    programs.nitter-link = {
-      enable = true;
-      chromiumBrowsers.helium = {
-        enable = true;
-        extensionPackage = inputs.nitter-link.packages.${pkgs.stdenv.hostPlatform.system}.chrome-extension;
-        stablePath = "/Users/chris/.config/net.imput.helium/nitter-link";
-      };
-    };
     programs.kitty.enable = false;
     programs.zoom.enable = false;
     programs.darktable.enable = false;

@@ -23,28 +23,9 @@
       url = "github:averagechris/averagechris.github.io";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Fleet's publishing/build apps use this package internally; this is not a
-    # Home Manager CLI module or host installation.
-    fleet-srht = {
-      url = "github:averagechris/srht";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
-    gander = {
-      url = "github:averagechris/gander";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
     rdny = {
       url = "github:averagechris/rdny";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
-    };
-    nitter-link = {
-      url = "github:averagechris/nitter-link/v0.1.4";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.flake-utils.follows = "flake-utils";
-      inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
       inputs.fleet.follows = "fleet";
     };
     opencode.follows = "base-lib/opencode";
@@ -65,14 +46,10 @@
         shell = ./modules/shell.nix;
         helix = ./modules/helix/default.nix;
         opencode = ./modules/opencode/default.nix;
-        pi = ./modules/pi.nix;
-        ctx = ./modules/ctx.nix;
-        gander = ./modules/gander.nix;
         granola = ./modules/granola.nix;
         rdny = ./modules/rdny.nix;
         t3code = ./modules/t3code.nix;
         linearCli = ./modules/linear-cli;
-        nitterLink = ./modules/nitter-link.nix;
         ghostty-fix = ./modules/ghostty-fix.nix;
 
         meganz = ./modules/meganz.nix;
@@ -122,14 +99,9 @@
             node_modules = final.callPackage "${opencodeInput}/nix/node_modules.nix" {inherit bun rev;};
           in {
             titlecase = base-lib.inputs.titlecase.packages.${system}.default;
-            pi-coding-agent = final.callPackage ../base-lib/packages/pi-coding-agent.nix {};
-            pi = final.pi-coding-agent;
             helium-bin = final.callPackage ../base-lib/packages/helium-bin.nix {};
-            nitter-link-chrome-extension = inputs.nitter-link.packages.${system}.chrome-extension;
-            nitter-link-firefox-extension = inputs.nitter-link.packages.${system}.firefox-extension;
             notion-cli = final.callPackage ../base-lib/packages/notion-cli.nix {};
             rose-pine-gtk-modern = final.callPackage ../base-lib/packages/rose-pine-gtk-modern.nix {};
-            showboat = final.callPackage ../base-lib/packages/showboat.nix {};
             opencode = final.callPackage "${opencodeInput}/nix/opencode.nix" {
               inherit bun node_modules;
             };
@@ -578,71 +550,6 @@
             mkdir -p "$out"
           '';
 
-        nitter-link-stable-path = let
-          fakeExtensionV1 = pkgs.runCommand "fake-nitter-link-package-v1" {} ''
-            mkdir -p $out/share/nitter-link/chrome $out/share/nitter-link/firefox
-            printf '{"manifest_version":3,"name":"nitter-link","version":"0.0.1"}\n' > $out/share/nitter-link/chrome/manifest.json
-            printf '{"manifest_version":2,"name":"nitter-link","version":"0.0.1","browser_specific_settings":{"gecko":{"id":"nitter-link@averagechris"}}}\n' > $out/share/nitter-link/firefox/manifest.json
-          '';
-          fakeExtensionV2 = pkgs.runCommand "fake-nitter-link-package-v2" {} ''
-            mkdir -p $out/share/nitter-link/chrome $out/share/nitter-link/firefox
-            printf '{"manifest_version":3,"name":"nitter-link","version":"0.0.2"}\n' > $out/share/nitter-link/chrome/manifest.json
-            printf '{"manifest_version":2,"name":"nitter-link","version":"0.0.2","browser_specific_settings":{"gecko":{"id":"nitter-link@averagechris"}}}\n' > $out/share/nitter-link/firefox/manifest.json
-          '';
-          mkTestConfig = extensionPackage:
-            home-manager.lib.homeManagerConfiguration {
-              inherit pkgs;
-              extraSpecialArgs = {
-                inherit dotfiles_lib inputs system;
-                sshKeys = inputs.base-lib.sshKeys;
-                secrets = {};
-              };
-              modules = [
-                ./modules/nitter-link.nix
-                {
-                  home.username = "test";
-                  home.homeDirectory = "/tmp/test-home";
-                  home.stateVersion = "26.05";
-                  programs.nitter-link = {
-                    enable = true;
-                    chromiumBrowsers.helium = {
-                      enable = true;
-                      inherit extensionPackage;
-                      stablePath = "/tmp/test-home/.config/net.imput.helium/nitter-link";
-                    };
-                    firefoxBrowsers.zen = {
-                      enable = true;
-                      inherit extensionPackage;
-                      temporaryManual = {
-                        enable = true;
-                        stablePath = "/tmp/test-home/.config/zen/nitter-link-temporary";
-                      };
-                    };
-                  };
-                }
-              ];
-            };
-          configV1 = mkTestConfig fakeExtensionV1;
-          configV2 = mkTestConfig fakeExtensionV2;
-          chromeKey = "net.imput.helium/nitter-link";
-          zenKey = "zen/nitter-link-temporary";
-          chromeSourceV1 = configV1.config.xdg.configFile.${chromeKey}.source;
-          chromeSourceV2 = configV2.config.xdg.configFile.${chromeKey}.source;
-          zenSourceV1 = configV1.config.xdg.configFile.${zenKey}.source;
-          zenSourceV2 = configV2.config.xdg.configFile.${zenKey}.source;
-        in
-          pkgs.runCommand "nitter-link-stable-path-test" {} ''
-            test "${chromeSourceV1}" = "${fakeExtensionV1}/share/nitter-link/chrome"
-            test "${chromeSourceV2}" = "${fakeExtensionV2}/share/nitter-link/chrome"
-            test "${zenSourceV1}" = "${fakeExtensionV1}/share/nitter-link/firefox"
-            test "${zenSourceV2}" = "${fakeExtensionV2}/share/nitter-link/firefox"
-            test -f "${chromeSourceV1}/manifest.json"
-            test -f "${chromeSourceV2}/manifest.json"
-            test -f "${zenSourceV1}/manifest.json"
-            test -f "${zenSourceV2}/manifest.json"
-            touch $out
-          '';
-
         agent-skill-bundle-audit = let
           auditLib = import ./modules/agent-skills-lib.nix {inherit (nixpkgs) lib;};
           audit = expectedNames:
@@ -789,178 +696,6 @@
             fi
             test '${testConfig.config.home.sessionVariables.RDNY_MAX_DOWNLOAD_BYTES}' = 1048576
             test '${testConfig.config.home.sessionVariables.RDNY_MAX_RECORDING_SECONDS}' = 120
-            touch $out
-          '';
-
-        gander-module-config-and-skills = let
-          fakeGander = pkgs.writeShellScriptBin "gander" "exit 0";
-          fakeGanderSkills = pkgs.runCommand "fake-gander-skills" {} ''
-            mkdir -p "$out/gander-review" "$out/gander-address-review"
-            printf 'gander-review\n' > "$out/gander-review/SKILL.md"
-            printf 'gander-address-review\n' > "$out/gander-address-review/SKILL.md"
-          '';
-          testConfig = home-manager.lib.homeManagerConfiguration {
-            inherit pkgs;
-            extraSpecialArgs = {
-              inherit dotfiles_lib inputs system;
-              sshKeys = inputs.base-lib.sshKeys;
-              secrets = {};
-            };
-            modules = [
-              ./modules/gander.nix
-              {
-                home.username = "test";
-                home.homeDirectory = "/tmp/test-home";
-                home.stateVersion = "26.05";
-                programs.opencode.enable = true;
-                programs.opencode.package = fakeGander;
-                dotfiles.gander = {
-                  enable = true;
-                  package = fakeGander;
-                  config = {
-                    ignore.globs = ["vendor/**"];
-                    jj.binary = "/nix/store/fake-jj/bin/jj";
-                    artifact = {
-                      format = "json";
-                      profile = "agent";
-                      outputDir = "reviews";
-                      basename = "result";
-                      onTuiQuit = "write";
-                    };
-                    generated = {
-                      presets = ["lockfiles" "api-clients"];
-                      globs = ["generated/**"];
-                    };
-                    syntax = {
-                      enabled = true;
-                      languages = ["nix" "rust"];
-                      mappings = [
-                        {
-                          name = "nix";
-                          extensions = ["nix.in"];
-                          filenames = ["flake-template"];
-                        }
-                      ];
-                      theme.keyword = "magenta bold";
-                    };
-                    limits = {
-                      maxDiffLines = 7000;
-                      nudgeDiffLines = 1200;
-                      nudgeFiles = 30;
-                    };
-                    agent = {
-                      name = "review-agent";
-                    };
-                    identity = {
-                      name = "Test Reviewer";
-                      email = "reviewer@example.com";
-                    };
-                    diff = {
-                      wordHighlight = false;
-                      lineBackground = true;
-                      gutterBar = true;
-                      view = "side-by-side";
-                      softWrap = false;
-                      contextStep = 12;
-                      theme.added-line-bg = "#102010";
-                    };
-                    comments = {
-                      initialState = "draft";
-                      defaultChannel = "collaboration";
-                    };
-                    theme = {
-                      mode = "dark";
-                      transparent = false;
-                    };
-                    ui = {
-                      filePaneAutoHideWidth = 60;
-                      filePaneSplitPercent = 35;
-                      menuBar = true;
-                    };
-                    keybindings = {
-                      preset = "hunk";
-                      quit = ["Q"];
-                      spotlight-previous = ["alt-h"];
-                    };
-                  };
-                  # Prove the raw escape hatch is last: this replaces the typed
-                  # value while leaving the other typed sections intact.
-                  settings.diff.soft-wrap = true;
-                };
-                dotfiles.agentSkills = {
-                  gander-review.source = fakeGanderSkills + "/gander-review/SKILL.md";
-                  gander-address-review = {
-                    enable = false;
-                    source = fakeGanderSkills + "/gander-address-review/SKILL.md";
-                  };
-                };
-                dotfiles.agentSkillBundles.gander.sourceDirectory = inputs.gander + "/skills";
-              }
-            ];
-          };
-          renderedConfig = testConfig.config.xdg.configFile."gander/config.toml".source;
-          ganderReviewSkill = testConfig.config.xdg.configFile."opencode/skills/gander-review".source + "/SKILL.md";
-          disabledSkillsConfig = home-manager.lib.homeManagerConfiguration {
-            inherit pkgs;
-            extraSpecialArgs = {
-              inherit dotfiles_lib inputs system;
-              sshKeys = inputs.base-lib.sshKeys;
-              secrets = {};
-            };
-            modules = [
-              ./modules/gander.nix
-              {
-                home.username = "test";
-                home.homeDirectory = "/tmp/test-home-disabled";
-                home.stateVersion = "26.05";
-                programs.opencode.enable = false;
-                dotfiles.gander = {
-                  enable = true;
-                  package = fakeGander;
-                };
-                dotfiles.agentSkillBundles.gander.sourceDirectory = inputs.gander + "/skills";
-              }
-            ];
-          };
-        in
-          pkgs.runCommand "gander-module-config-and-skills-test" {} ''
-            config=${renderedConfig}
-            ${pkgs.gnugrep}/bin/grep -q '^\[ignore\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[jj\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[artifact\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^output_dir = "reviews"$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^on_tui_quit = "write"$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[generated\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[syntax\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[\[syntax.mappings\]\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[syntax.theme\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[limits\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^max-diff-lines = 7000$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[agent\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[diff\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^soft-wrap = true$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[diff.theme\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[comments\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^initial-state = "draft"$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^default-channel = "collaboration"$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[identity\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[theme\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[ui\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^\[keybindings\]$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^preset = "hunk"$' "$config"
-            ${pkgs.gnugrep}/bin/grep -q '^spotlight-previous = \["alt-h"\]$' "$config"
-
-            activate=${testConfig.activationPackage}/activate
-            test "$(cat ${ganderReviewSkill})" = gander-review
-            test ${
-              if builtins.hasAttr "opencode/skills/gander-address-review" testConfig.config.xdg.configFile
-              then "1"
-              else "0"
-            } -eq 0
-            if ${pkgs.gnugrep}/bin/grep -q 'install-gander-opencode-skills' "$activate"; then
-              echo "Gander skills must be linked declaratively" >&2
-              exit 1
-            fi
             touch $out
           '';
       };

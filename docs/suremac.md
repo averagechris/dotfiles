@@ -220,15 +220,13 @@ of committing `.rayconfig` exports to this repository.
 
 ## Coding agents
 
-`suremac` enables both `programs.opencode` and `programs.pi` in Home Manager.
-Pi is installed through the minimal `programs.pi.enable = true` module; see
-[`docs/pi.md`](/docs/pi.md) for the package pinning and manual update policy.
+`suremac` enables `programs.opencode` in Home Manager.
 
 Home Manager also installs Claude Code with shared guidance and skills.
 See [Claude Code on suremac](claude-code.md) for defaults and Sure sign-in.
 
 OpenCode agents on `suremac` also get host-specific CLI tools, including
-`awscli2` as `aws` and `ctx` for local agent-history search. CircleCI tooling is
+`awscli2` as `aws`. CircleCI tooling is
 not configured because work has migrated away from that service.
 
 ### T3 Code desktop
@@ -404,16 +402,12 @@ tool. See [`docs/notion-cli.md`](/docs/notion-cli.md) for usage and update notes
 
 `suremac` installs personal CLIs from GitHub flake inputs:
 
-- `ctx` (`github:averagechris/ctx`) - agentic context CLI for indexing and
-  searching coding-agent session history, exposed to OpenCode agents via
-  `dotfiles.opencode.agentTools` (also installed on `tater`)
 - `rdny` (`github:averagechris/rdny`) - browser automation CLI, installed via
   `dotfiles.rdny` and exposed to OpenCode agents (also installed on `tater`)
 
-These follow the host flake's `nixpkgs`; `ctx` also follows
-`flake-utils`. Bump them with `nix flake update ctx rdny` in
-`flakes/hosts/suremac` (and `ctx rdny` in `flakes/hosts/tater`), plus the
-matching nested nodes in the root `flake.lock`.
+This follows the host flake's `nixpkgs`. Bump it with `nix flake update rdny` in
+`flakes/hosts/suremac` (and `flakes/hosts/tater`), plus the matching nested
+nodes in the root `flake.lock`.
 
 ## Sure tools via `nix profile`
 

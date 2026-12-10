@@ -299,9 +299,8 @@ The default overlay applied by `mkNixosHost` and `mkDarwinHost`.
 
 **Current Exports**:
 - `opencode`: pinned OpenCode build when the `opencode` input is provided
-- `pi` / `pi-coding-agent`: Pi coding agent from the native release archive
 - `helium-bin`: wrapped upstream Helium browser
-- `notion-cli`, `pup`, `sentry`, `showboat`: packaged CLI tools
+- `notion-cli`, `pup`, `sentry`: packaged CLI tools
 - `rose-pine-gtk-modern`: repository-managed Rosé Pine GTK theme package
 
 **Example Usage**:

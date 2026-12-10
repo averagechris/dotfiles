@@ -20,7 +20,6 @@
     deploy-rs.follows = "base-lib/deploy-rs";
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
-    gander.follows = "hm-modules/gander";
   };
 
   outputs = inputs @ {

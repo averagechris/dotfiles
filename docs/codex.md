@@ -34,8 +34,6 @@ Connectors and browsers remain available when their capabilities fit the task
 or the user requests them. On `suremac`, `extraInstructions` generates a compact
 tool list from `dotfiles.opencode.agentTools`, sharing the installed command names
 and concrete purposes with OpenCode rather than maintaining a second inventory.
-The Codex note currently excludes `gander`, `ctx`, and `showboat`; their existing
-installation and OpenCode integration are unchanged.
 Datadog investigations start with the installed `pup` CLI, with the Datadog MCP
 available when it fits better. If authentication fails after automatic refresh,
 agents ask Chris to run `pup auth login` and then retry. Browser use remains
@@ -297,7 +295,7 @@ guidance. It uses the shared `how` adaptation and restricts `why` to repository
 history, documentation, issues, and incident investigation playbooks, omitting
 work-specific sources.
 The owner shell and queued worker receive the personal
-`memo` and `showboat` CLIs alongside the existing coding and browser
+`memo` CLI alongside the existing coding and browser
 tools. History remains available through `michi-codex-sessions`.
 The tater and thorny Linux flakes serialize Memo's Rust test harness with
 `RUST_TEST_THREADS=1`: its generated-command integration test copies and runs
