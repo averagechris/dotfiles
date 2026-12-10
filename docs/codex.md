@@ -94,26 +94,27 @@ a host adds Codex to their targets. Private skill appendices are not migrated;
 never place decrypted material in Nix settings, prompt strings, or sources.
 
 Use `review-queue` with "catch me up on my review queue" to review direct
-GitHub requests across repositories, including drafts. It uses independent
-source-based reviews (2 seats by default, adding Carbon on higher risk or
-dissent) and opens a full scorecard for uncertain verdicts. A request to review
-the owner's queue authorizes clear, evidence-backed technical comments.
-Straightforward PRs are approved automatically when at least two independent
-source reviews find zero surviving parent-verified `Defect` or `Complexity`
-blockers, the final verdict has high confidence, and the approval can be
-attached to the reviewed commit. Numeric 0 to 100 scores remain visible for
-trend and comparison with shared anchors, but are taken with a grain of salt
-rather than acting as a rigid veto when a lower score lacks a verified,
-proportional blocker. Follow-up pushes run delta-only reviews with a cap of two
-automated comment-only reviews per PR, respecting explicit author pushback.
-Substantive taste, architecture choices, and requests for stronger guarantees
-beyond the PR's agreed scope go to the user's recap. A verified failure can
-qualify for a comment when the PR breaks a promise or existing requirement or
-materially increases an existing risk and the fix carries its complexity weight.
-Consolidate reviewer findings before posting and apply `impactful-writing` to
-keep comments short and free of em dashes or model headers. Use PR threads for
-specific findings and evidence that resolves them. Keep routine progress in the
-agent session. "Just list them" and "draft only" keep the pass read-only.
+GitHub requests across repositories, including drafts. It triages every PR
+before delegating: stale or superseded drafts get a 1-line close recommendation
+with zero seats, trivial green-CI PRs take 0 to 1 seat, and substantive PRs
+default to two independent source reviews (`Opus 5.5` medium and `Gemini 4 Neon`
+high) with targeted escalation (`Carbon` for security/infra/cross-repo, `Sol
+6.1` medium for state/retry/concurrency/migrations, and `Fable` high for live
+architect holds). Existing automated PR bot threads (such as Surespect, open
+and resolved) are passed to seats at intake to prevent duplicates, aim the
+council at cross-repo/runtime/architectural blind spots, and veto bot-driven
+defensive bloat on internal tooling. A two-lane approval gate approves natural
+extensions by default once zero verified blockers remain (attaching non-blocking
+notes inline and binding `commit_id`), while holding brand-new architectural
+concepts for Chris with a short explainer, pressure test, and 1 to 2 smaller
+alternatives. Follow-up pushes run delta-only reviews with a cap of two
+automated comment-only reviews per PR, respecting explicit author pushback. A
+universal pre-post payload check runs across all GitHub text (top-level bodies,
+inline comments, and replies) to enforce first-person voice, zero attribution
+or third-person leaks, short 2-sentence inline comments, zero em/en dashes, and
+verified external-platform claims. The recap leads with user decisions, orders
+PRs by importance, and gives 1-sentence impact and merge/prod risk summaries.
+"Just list them" and "draft only" keep the pass read-only.
 
 After activating the dotfiles revision, start a new session and use
 `$epd-on-call` to run the first triage pass. Say "run another pass" in the same
@@ -145,23 +146,28 @@ unavailable, report which fallback actually ran.
 Use the shared `advisor-council` skill at consequential planning and
 implementation decisions and before marking substantial work ready; skip it for
 PR descriptions, runbook prose, or small mechanical edits. Routine work starts
-with two seats (`Opus 5.5` for design fit and simplicity veto, and `GPT-6.2 Sol`
-for reachable failure paths and test integrity), adding `Gemini 4 Carbon` for
-security, infra/Terraform, cross-repo work, or 1-vs-1 dissent. Use the reviewers
-the user requests; a full council adds every applicable seat for a single pass.
+with two seats (`Opus 5.5` for design fit and simplicity veto, and `Gemini 4
+Neon` as the default pilot seat for runtime and cross-system paths), adding
+`Gemini 4 Carbon` for security, infra/Terraform, cross-repo work, or 1-vs-1
+dissent, `GPT-6.1 Sol` (medium) for state, retry, concurrency, migrations, or
+money/data-loss logic, `Claude Fable 5.2` for single-pass architect-hold
+alternatives, and `GPT-6.2 Sol` or `Astra` on explicit request. Each seat's
+`Prompt nudge` (pasted into its brief) and `Lead filter` (applied before
+acting) live in one table in `references/models.md`. Use the reviewers the user
+requests; a full council adds every applicable seat for a single pass.
 
 Two independent models must review the final implementation before substantial
 code is ready unless the user explicitly asks for a single reviewer for signoff.
-The parent owns severity: verify reachability, scope, and complexity weight
-before acting on a blocker, treat `Complexity` findings on equal footing with
-`Defect` findings, and take numeric scores with a grain of salt when a low score
-is not backed by a verified blocker. Rounds default to two (Round 2 delta-only)
-with no hard maximum: Round 3 runs autonomously only for a parent-verified
-blocker, and Round 4 or later requires a short 3-line check-in with the user.
-Prose edits never reset code signoff. Escalate genuine human decisions directly
-in a short, plain-English update without play-by-play reviewer tallies or a
-unanimous escalation vote. The skill defines how to stop a review and report its
-outcome. [Advisor council skill](../flakes/hm-modules/modules/opencode/skills/advisor-council/SKILL.md)
+The parent owns severity: apply each seat's `Lead filter`, verify reachability,
+scope, external-platform proof, and complexity weight before acting on a
+blocker, treat `Complexity` findings on equal footing with `Defect` findings,
+and treat numeric scores as visibility rather than an automatic veto. Rounds
+default to two (Round 2 delta-only) with no hard maximum: Round 3 runs
+autonomously only for a parent-verified blocker, and Round 4 or later requires
+a short 3-line check-in with the user. Prose edits never reset code signoff.
+Escalate genuine human decisions directly in a short, plain-English update
+without play-by-play reviewer tallies. The skill defines how to stop a review
+and report its outcome. [Advisor council skill](../flakes/hm-modules/modules/opencode/skills/advisor-council/SKILL.md)
 
 OpenCode can also call the optional Daybreak Blue seat through Codex CLI for
 defensive reviews. See [OpenCode security reviews](opencode.md#defensive-security-reviews).
@@ -169,9 +175,10 @@ Inside T3 Code on any host, every council seat (both Codex and OpenCode) and
 subagent runs through T3 `delegate_task` rather than `review.sh`, `opencode run`,
 or native subagent tools (with `review-daybreak.sh` only if T3 cannot select
 Daybreak Blue). `review.sh` refuses to run under a T3-hosted agent (see
-[Claude Code](claude-code.md#defaults-and-skills)). Outside T3 (direct Codex or
-Codex Cloud), the bundled OpenRouter
-runner detects the current `jj` or `git` checkout by default (or accepts
+[Claude Code](claude-code.md#defaults-and-skills)). Outside T3, agents prefer
+native subagent delegation for models available in their current harness and
+use the bundled OpenRouter runner for other seats; it detects the current `jj`
+or `git` checkout by default (or accepts
 `--source <dir>`) and runs OpenCode with your normal configured rules and tools
 so seats can inspect diffs, callers, and checks directly; pass `--no-source` for
 excerpt-only or smoke-test runs in an isolated scratch directory with tools
