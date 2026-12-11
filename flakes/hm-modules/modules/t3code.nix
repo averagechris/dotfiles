@@ -67,15 +67,58 @@ in {
     programs.t3code = {
       enable = true;
       package = t3code;
-      userSettings.providerInstances.opencode = {
-        driver = "opencode";
-        enabled = true;
-        config = {
+      userSettings = {
+        defaultModelSelection = lib.mkIf (cfg.openrouterApiKeyFile != null) (lib.mkDefault {
+          instanceId = "opencode";
+          model = "openrouter/~google/gemini-neon-latest";
+          options = [
+            {
+              id = "variant";
+              value = "high";
+            }
+          ];
+        });
+        textGenerationModelSelection = lib.mkIf (cfg.openrouterApiKeyFile != null) (lib.mkDefault {
+          instanceId = "opencode";
+          model = "openrouter/~anthropic/claude-haiku-latest";
+          options = [
+            {
+              id = "variant";
+              value = "none";
+            }
+          ];
+        });
+        defaultAutoPull = lib.mkDefault true;
+        removeAgentCreditsOnMerge = lib.mkDefault true;
+        workflowsEnabled = lib.mkDefault true;
+        fastWorktreeCheckout = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.mkDefault true);
+        storageCleanup = lib.mkDefault {
+          worktreeKeepWhen = "uncommitted-changes";
+          worktreeOnMerge = true;
+          worktreeOnDelete = true;
+          worktreeUnchanged = true;
+          worktreeSettledAfterDays = 3;
+          worktreeAfterDays = 14;
+          browserArtifactsAfterDays = 14;
+          logsAfterDays = 14;
+        };
+        providerInstances.opencode = {
+          driver = "opencode";
           enabled = true;
-          binaryPath =
-            if cfg.openrouterApiKeyFile == null
-            then opencodeProfileBin
-            else "${config.home.profileDirectory}/bin/t3code-opencode";
+          config = {
+            enabled = true;
+            binaryPath =
+              if cfg.openrouterApiKeyFile == null
+              then opencodeProfileBin
+              else "${config.home.profileDirectory}/bin/t3code-opencode";
+          };
+        };
+      };
+      clientSettings = {
+        threadDetailsItems = {
+          usage = lib.mkDefault true;
+          context = lib.mkDefault true;
+          tasks = lib.mkDefault true;
         };
       };
     };

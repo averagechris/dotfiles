@@ -18,19 +18,50 @@ entry passes both flags directly. Use a fresh login shell for terminal
 launches. T3 Code dev servers started from that shell inherit the flags too.
 Mobile diagnostics and T3 Connect activity publishing have their own controls.
 
-The shared Home Manager module enables the OpenCode provider and sets its binary
+The shared Home Manager module enables the OpenCode provider, sets its binary
 path through the active Home Manager profile (`<home.profileDirectory>/bin/opencode`,
 which resolves to `/etc/profiles/per-user/chris/bin/opencode` on hosts using
-`home-manager.useUserPackages`). Upstream T3 Code requires OpenCode 2.0.18 or
-newer for its OpenCode 2 integration. Authenticate OpenCode on each host before
-starting threads. Home Manager merges the provider settings into
-`~/.t3/userdata/settings.json` during activation, and profile paths keep those
-entries stable as flake pins update across switches.
+`home-manager.useUserPackages`), and declares baseline environment and client
+defaults (each overridable per host with `lib.mkDefault`):
+
+- **Default thread model** (`defaultModelSelection`, when
+  `dotfiles.t3code.openrouterApiKeyFile` is set — `suremac` and `tater`):
+  `opencode` / `openrouter/~google/gemini-neon-latest` with `variant = "high"`.
+  Hosts without a managed OpenRouter key (`taro`, `thorny`) keep model defaults
+  UI-owned unless overridden.
+- **Text generation model** (`textGenerationModelSelection`, when
+  `dotfiles.t3code.openrouterApiKeyFile` is set): defaults to `opencode` /
+  `openrouter/~anthropic/claude-haiku-latest` with `variant = "none"` for fast,
+  low-cost thread titles, branch names, commit messages, PR copy, and voice
+  transcript cleanup (`suremac` overrides this to use `claudeAgent` /
+  `claude-haiku-5-5` at `effort = "low"`).
+- **Automatic cleanup** (`storageCleanup`): removes worktrees on PR merge,
+  thread deletion, unchanged settled/archived threads, 3 days after settlement,
+  or 14 days of inactivity while keeping worktrees with `uncommitted-changes`;
+  also prunes browser artifacts and rotated logs after 14 days.
+- **Source control, workflows, and macOS worktrees**: enables
+  `defaultAutoPull` (fast-forwards clean default-branch checkouts from
+  upstream), `removeAgentCreditsOnMerge`, durable `workflowsEnabled`
+  (`~/.t3/workflows/`), and macOS APFS copy-on-write `fastWorktreeCheckout`.
+- **Thread details items** (`clientSettings.threadDetailsItems`): shows
+  `usage`, `context`, and `tasks` in the thread details panel.
+
+Upstream T3 Code requires OpenCode 2.0.18 or newer for its OpenCode 2
+integration. Authenticate OpenCode on each host before starting threads. Home
+Manager merges `userSettings` into `~/.t3/userdata/settings.json` and
+`clientSettings` into `~/.t3/userdata/client-settings.json` during activation,
+and profile paths keep provider binaries stable as flake pins update across
+switches.
 
 On `suremac`, Home Manager also enables the Claude provider using the active
 profile binary (`<home.profileDirectory>/bin/claude`) installed by
-`programs.claude-code`. Sign in with the Sure organization before starting a
-Claude thread. See [Claude Code on suremac](claude-code.md).
+`programs.claude-code`, exports `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in the
+provider environment so T3 displays Claude Code's live task list, routes text
+generation through `claudeAgent` / `claude-haiku-5-5` (`effort = "low"`), and
+enables on-demand PR review guides (`reviewGuidesEnabled = true`, using
+`claudeAgent` / `claude-opus-5-5` at `effort = "medium"` when **Write guide**
+is clicked). Sign in with the Sure organization before starting a Claude
+thread. See [Claude Code on suremac](claude-code.md).
 
 Codex, OpenCode, and Claude threads can use the shared `review-queue` skill to review
 assigned GitHub PRs. The skill uses T3's inline HTML for clickable advisor
@@ -58,11 +89,14 @@ It clears the previously configured external OpenCode URL so T3 starts its own
 OpenCode server and actually uses the launcher. T3 retains the existing server
 password in its separate secret store. Home Manager's mutable
 settings merge preserves other T3 preferences and per-project overrides.
-These declared fields win again on the next activation if changed in the UI.
-Model choices, project overrides, and client appearance remain UI-owned.
+These declared fields win again on the next activation if changed in the UI
+(including the default and text-generation models on `suremac` and `tater`).
+Fallback model choices, project overrides, and client appearance remain
+UI-owned.
 The sensitive `OPENROUTER_API_KEY` row previously added in T3's UI is no
-longer needed for OpenCode processes launched through the wrapper; it can be
-removed after confirming the new configuration works.
+longer needed for OpenCode processes launched through the wrapper; remove it
+once in T3's OpenCode provider settings after confirming the new configuration
+works.
 
 After activating a changed T3 Code configuration, fully quit and reopen the
 desktop app before testing a fresh OpenCode thread. An existing thread may
