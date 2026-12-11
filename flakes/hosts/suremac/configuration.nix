@@ -493,10 +493,38 @@ in {
       providerInstances.claudeAgent = {
         driver = "claudeAgent";
         enabled = true;
+        environment = [
+          {
+            name = "CLAUDE_CODE_ENABLE_TODO_TOOLS";
+            value = "1";
+            sensitive = false;
+          }
+        ];
         config = {
           enabled = true;
           binaryPath = "${hmArgs.config.home.profileDirectory}/bin/${hmArgs.config.programs.claude-code.finalPackage.meta.mainProgram or "claude"}";
         };
+      };
+      textGenerationModelSelection = {
+        instanceId = "claudeAgent";
+        model = "claude-haiku-5-5";
+        options = [
+          {
+            id = "effort";
+            value = "low";
+          }
+        ];
+      };
+      reviewGuidesEnabled = true;
+      reviewGuideModelSelection = {
+        instanceId = "claudeAgent";
+        model = "claude-opus-5-5";
+        options = [
+          {
+            id = "effort";
+            value = "medium";
+          }
+        ];
       };
       defaultThreadEnvMode = "worktree";
       idleCompaction = "beforeCacheExpires";
