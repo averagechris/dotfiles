@@ -35,10 +35,14 @@ defaults (each overridable per host with `lib.mkDefault`):
   low-cost thread titles, branch names, commit messages, PR copy, and voice
   transcript cleanup (`suremac` overrides this to use `claudeAgent` /
   `claude-haiku-5-5` at `effort = "low"`).
-- **Automatic cleanup** (`storageCleanup`): removes worktrees on PR merge,
-  thread deletion, unchanged settled/archived threads, 3 days after settlement,
-  or 14 days of inactivity while keeping worktrees with `uncommitted-changes`;
-  also prunes browser artifacts and rotated logs after 14 days.
+- **Automatic cleanup and settlement** (`storageCleanup`, `sidebarAutoSettle*`):
+  keeps threads and worktrees open after PR merge for follow-up work
+  (`sidebarAutoSettleOnMerge = false`, `storageCleanup.worktreeOnMerge = false`),
+  auto-settles idle threads after 3 days (`sidebarAutoSettleAfterDays = 3`,
+  `sidebarAutoSettleKeepPullRequests = false`), and removes worktrees on thread
+  deletion, unchanged settled/archived threads, 3 days after settlement, or 14
+  days of inactivity while keeping worktrees with `uncommitted-changes`; also
+  prunes browser artifacts and rotated logs after 14 days.
 - **Source control, workflows, and macOS worktrees**: enables
   `defaultAutoPull` (fast-forwards clean default-branch checkouts from
   upstream), `removeAgentCreditsOnMerge`, durable `workflowsEnabled`

@@ -91,10 +91,13 @@ in {
         defaultAutoPull = lib.mkDefault true;
         removeAgentCreditsOnMerge = lib.mkDefault true;
         workflowsEnabled = lib.mkDefault true;
+        sidebarAutoSettleOnMerge = lib.mkDefault false;
+        sidebarAutoSettleAfterDays = lib.mkDefault 3;
+        sidebarAutoSettleKeepPullRequests = lib.mkDefault false;
         fastWorktreeCheckout = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (lib.mkDefault true);
         storageCleanup = lib.mkDefault {
           worktreeKeepWhen = "uncommitted-changes";
-          worktreeOnMerge = true;
+          worktreeOnMerge = false;
           worktreeOnDelete = true;
           worktreeUnchanged = true;
           worktreeSettledAfterDays = 3;
