@@ -6,177 +6,6 @@
   models ? {},
   descriptionPrefix ? "",
 }: let
-  deletionBashPermissions = let
-    commands = ["rm -rf" "rm -fr" "rm -r"];
-    protectedTargets = ["~" "$HOME" "/Users/chris" "/home/chris"];
-    rulesFor = command:
-      [
-        ''          - action: shell
-            resource: "${command} /"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} //"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} ///*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} ."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} ./"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} .//*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} .."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} ../*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} */."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} */.."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} */../*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * /"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * //"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ///*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ./"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * .//*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * .."
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ../*"
-            effect: deny''
-      ]
-      ++ builtins.concatMap (target: [
-        ''          - action: shell
-            resource: "${command} ${target}"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} ${target}/*"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ${target}"
-            effect: deny''
-        ''          - action: shell
-            resource: "${command} * ${target}/*"
-            effect: deny''
-      ])
-      protectedTargets;
-  in
-    builtins.concatStringsSep "\n" (
-      [
-        "# Deny straightforward catastrophic recursive deletion forms outright."
-        "# Simple command globs are guardrails, not an argument-aware sandbox."
-      ]
-      ++ builtins.concatMap rulesFor commands
-    );
-  sharedBashPermissions = ''
-    # Rules are evaluated in insertion order with the last match winning.
-    # Coding agents never prompt for shell execution. The catch-all allows
-    # normal work; only commands that must never run are denied below.
-    - action: shell
-      resource: "*"
-      effect: allow
-    # Never let agents directly inspect encrypted secret material, but allow
-    # workflows that create/update encrypted secret files through normal
-    # editors or generators.
-    - action: shell
-      resource: "cat *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "cat *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "head *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "head *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "tail *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "tail *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "grep *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "grep *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "rg *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "rg *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "sed *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "sed *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "less *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "less *secrets/**/*"
-      effect: deny
-    - action: shell
-      resource: "more *secrets/*.age*"
-      effect: deny
-    - action: shell
-      resource: "more *secrets/**/*"
-      effect: deny
-    # Privilege escalation is not useful non-interactively and would need a
-    # human password anyway.
-    - action: shell
-      resource: "sudo"
-      effect: deny
-    - action: shell
-      resource: "sudo *"
-      effect: deny
-    - action: shell
-      resource: "doas"
-      effect: deny
-    - action: shell
-      resource: "doas *"
-      effect: deny
-    - action: shell
-      resource: "su"
-      effect: deny
-    - action: shell
-      resource: "su *"
-      effect: deny
-    ${deletionBashPermissions}
-    - action: shell
-      resource: "mkfs*"
-      effect: deny
-  '';
-  trimmedSharedBashPermissions = builtins.substring 0 ((builtins.stringLength sharedBashPermissions) - 1) sharedBashPermissions;
-  indentedSharedBashPermissions = builtins.replaceStrings ["\n"] ["\n  "] trimmedSharedBashPermissions;
   extraDelegationPermissions =
     builtins.concatStringsSep "" (map (agent: "\n  - action: subagent\n    resource: \"${agent}\"\n    effect: ask")
       extraDelegates);
@@ -208,7 +37,6 @@
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow
@@ -275,7 +103,6 @@ in {
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow
@@ -356,7 +183,6 @@ in {
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow
@@ -455,7 +281,6 @@ in {
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow
@@ -502,7 +327,6 @@ in {
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow
@@ -564,7 +388,6 @@ in {
       - action: webfetch
         resource: "*"
         effect: allow
-      ${indentedSharedBashPermissions}
       - action: skill
         resource: "*"
         effect: allow

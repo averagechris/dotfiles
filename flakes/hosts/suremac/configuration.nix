@@ -15,6 +15,45 @@
       exec ${pkgs.python3Minimal}/bin/python3 ${./sure-people.py} "$@"
     '';
   };
+  slackMcpVersion = "1.3.0";
+  slackMcpRelease = pkgs.fetchurl {
+    url = "https://github.com/korotovsky/slack-mcp-server/releases/download/v${slackMcpVersion}/slack-mcp-server-darwin-arm64";
+    hash = "sha256-6DmqXC4oJTQ47XBN2GKqSvt1cR1ogIDORHo7EWeFUxI=";
+  };
+  slackMcpServer = pkgs.runCommand "slack-mcp-server-${slackMcpVersion}" {} ''
+    install -Dm755 ${slackMcpRelease} "$out/bin/slack-mcp-server"
+  '';
+  opencodeSlackMcp = pkgs.writeShellApplication {
+    name = "opencode-slack-mcp";
+    text = ''
+      set +x
+      # Use the login Keychain and confine the token to this server's environment.
+      unset "''${!SLACK_MCP_@}"
+      if ! keychain=$(/usr/bin/security login-keychain); then
+        echo "Could not locate the macOS login Keychain." >&2
+        exit 1
+      fi
+      keychain=''${keychain#*\"}
+      keychain=''${keychain%\"}
+      if ! token=$(/usr/bin/security find-generic-password -a "$(/usr/bin/id -un)" \
+        -s org.dotfiles.opencode.slack-mcp -w "$keychain" 2>/dev/null); then
+        echo "Add the Stela Slack user token to the login Keychain as org.dotfiles.opencode.slack-mcp." >&2
+        exit 1
+      fi
+      if [[ ! "$token" =~ ^(xoxe\.)?xoxp-[A-Za-z0-9-]+$ ]]; then
+        echo "The Keychain item must contain a Slack user access token." >&2
+        exit 1
+      fi
+      export SLACK_MCP_XOXP_TOKEN="$token"
+      export SLACK_MCP_LOG_LEVEL=error
+      # A name lookup can force a refresh even with --no-cache.
+      export SLACK_MCP_CHANNELS_CACHE=${slackMcpServer}/channels.json
+      export SLACK_MCP_USERS_CACHE=${slackMcpServer}/users.json
+      cd ${slackMcpServer}
+      exec ${slackMcpServer}/bin/slack-mcp-server --transport stdio --no-cache \
+        --enabled-tools conversations_search_messages,conversations_history,conversations_replies
+    '';
+  };
   explabsBaseUrl = "https://api.experientiallabs.ai/v1";
   explabsSubagentModels = {
     deepseek-flash = "deepseek-v4.1-flash-uncensored";
@@ -627,6 +666,10 @@ in {
     programs.opencode.enable = true;
     dotfiles.opencode.explabsSubagentModels = explabsSubagentModels;
     programs.opencode.settings.references = opencodeReferences;
+    programs.opencode.settings.mcp.servers.slack = {
+      type = "local";
+      command = [(lib.getExe opencodeSlackMcp)];
+    };
     # Use Experiential Labs mainly for ablated models. Select it explicitly.
     # Use Codex directly or OpenRouter for routine work.
     programs.opencode.settings.providers.explabs = {
