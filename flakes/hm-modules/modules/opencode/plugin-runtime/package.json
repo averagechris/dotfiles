@@ -1,1 +1,1 @@
-{"name":"dotfiles-opencode-plugin-runtime","private":true,"dependencies":{"@opencode/plugin":"2.0.26"}}
+{"name":"dotfiles-opencode-plugin-runtime","private":true,"dependencies":{"@opencode/plugin":"2.5.1"}}
