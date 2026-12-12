@@ -527,6 +527,20 @@ in {
         ];
       };
       defaultThreadEnvMode = "worktree";
+      defaultProjectScripts = [
+        {
+          id = "bay-refresh";
+          name = "Refresh default checkouts";
+          icon = "configure";
+          runOnWorktreeCreate = true;
+          async = true;
+          command = lib.getExe (pkgs.writeShellApplication {
+            name = "t3-bay-refresh";
+            runtimeInputs = [hmArgs.config.dotfiles.jujutsu.workflowPackage pkgs.git];
+            text = builtins.readFile ./t3-bay-refresh.sh;
+          });
+        }
+      ];
       idleCompaction = "beforeCacheExpires";
       compactIdleThreads = true;
     };

@@ -88,6 +88,33 @@ path, never the key value. A missing or empty key makes the launcher fail
 without printing the value. Other hosts point directly at
 `<home.profileDirectory>/bin/opencode`.
 
+## Refreshing default jj checkouts on suremac
+
+The **Refresh default checkouts** project script runs asynchronously after T3
+creates a worktree. Run it manually from the scripts menu to refresh again.
+Keep **Start from origin** enabled: this hook does not choose the new branch's
+base. T3's Git auto-pull skips detached HEADs, common in jj default workspaces.
+
+The script passes `T3CODE_PROJECT_ROOT` to [Bay](bay.md#refreshing-default-checkouts)
+for dotfiles and direct Sure repositories. Other projects outside `~/sureapp`
+are untouched. For Sure worktrees it also checks the Git common
+directory of selected siblings, or children of a `sureapp` task folder, against
+their canonical paths. It ignores symlinks, never runs `--all` and does not
+maintain a second list of projects. Without a worktree it refreshes just the
+project repository, so a local umbrella thread does nothing.
+
+Home Manager owns `defaultProjectScripts` on suremac. A project-specific
+script list replaces those defaults entirely. T3 runs only the first setup
+script; include the refresh command in a custom setup if needed. No timer
+runs. Agents also refresh after merges and before using another default
+checkout as evidence of current code. A skip or failure requires independent
+verification of the upstream revision, not a forced sync.
+
+`nix build --no-link ./flakes/hosts/suremac#checks.aarch64-darwin.t3-bay-refresh`
+exercises the configured command against local repositories and linked worktrees.
+
+## Local provider settings
+
 `suremac` also declares its worktree default and idle-compaction preferences.
 It clears the previously configured external OpenCode URL so T3 starts its own
 OpenCode server and actually uses the launcher. T3 retains the existing server

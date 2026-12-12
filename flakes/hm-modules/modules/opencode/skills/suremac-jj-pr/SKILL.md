@@ -67,6 +67,8 @@ Use cached normal reporting unless the user asks for a fresh query. Cache intern
 
 ## Follow-up after CI or review
 
+After a confirmed merge, refresh the affected repository's default checkout with `bay refresh <canonical-path>`, not the T3 worktree path. Verify that the resulting integration tip includes the merge before reporting it current. A skipped or failed refresh does not undo the merge. Preserve local work and report the reason.
+
 Make feedback fixes in a new jj change on top of the reviewed tip. Describe the change, run the configured lint gate, then move the existing PR bookmark to the new tip intentionally. Push only with publication authorization. Re-check CI and unresolved review threads afterward.
 
 Never raw-push first and lint later. Never move a similarly named bookmark without confirming it is the PR head. If feedback reveals a conflict, repository mismatch, or divergent remote bookmark, stop and hand off to the owning skill rather than improvising destructive recovery.
