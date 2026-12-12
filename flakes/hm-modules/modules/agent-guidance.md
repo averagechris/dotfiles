@@ -5,5 +5,7 @@
 - Inside T3 Code (when `delegate_task` is listed), launch all council seats and subagents through `delegate_task` per `advisor-council/references/models.md`.
 - Prefer a smaller change. We are a startup, and simplicity is essential. Large chunks of complicated defensive code must carry their weight. Add abstractions when they solve a concrete problem.
 - Check fixes through the behavior that originally failed.
+- In zsh, quote patterns meant for tools (for example, `rg -g '*.py'`); use a file search rather than an unmatched shell glob.
+- If T3 says "Issues cannot be browsed for this project yet" for a Linear URL, use `linear i get <ID>` for reads for the rest of that project batch. Still link issues when supported.
 - Flag costly decisions early and suggest a cheap way to test the assumption.
 - Say when the evidence calls for a different approach.

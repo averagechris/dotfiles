@@ -4,6 +4,10 @@ The `dotfiles.linearCli` Home Manager module installs the `linear` CLI from the
 `linear-cli` flake input and manages its non-secret context configuration for
 agents.
 
+If T3 reports that issues cannot be browsed for a project, use
+`linear i get <ID>` for Linear reads in that project for the rest of the batch.
+This does not replace linking issues in T3 when supported.
+
 ## What the module manages
 
 - Installs the configured Linear CLI package.
