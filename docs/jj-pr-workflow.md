@@ -15,6 +15,11 @@ gh pr create --repo owner/repo ...
 This avoids the common failure mode where bare `gh pr create` exits with
 `fatal: not a git repository` inside jj-only workspaces.
 
+After confirming a merge, agents use `bay refresh <canonical-path>` and
+verify that the default checkout includes the merge. This is agent guidance,
+not a GitHub listener. A skipped refresh leaves local work alone. See
+[Bay refresh](bay.md#refreshing-default-checkouts).
+
 ## Enablement
 
 The workflow is disabled by default and exposed through the Home Manager option:
