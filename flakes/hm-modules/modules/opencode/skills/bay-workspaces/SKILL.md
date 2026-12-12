@@ -31,6 +31,8 @@ If the repository already exists, start with `bay add <repo>/<workspace> --json`
 
 ## Base and names
 
+Use `bay refresh <repo-or-absolute-path>...` to advance idle default checkouts, never `jj sync` for unattended refresh. `--dry-run` uses cached refs. Only `current` or `advanced` confirms freshness; on skips or failures verify the remote revision independently and leave local work intact. Reserve `--all` for an explicit device-wide request.
+
 From a main checkout, Bay updates safely and bases the new workspace on the inferred remote integration bookmark. From an existing managed workspace, Bay bases it on that workspace's `@`, which supports stacked work. Supply an explicit revision only when the requested base differs.
 
 For ticket work, inspect the ticket first and name the workspace `<issue-key-lower>-<short-slug>`. Infer the repository from ticket metadata or current context. Ask only when the repository, base, or name remains ambiguous.
