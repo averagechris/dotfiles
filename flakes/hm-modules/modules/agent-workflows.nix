@@ -9,6 +9,7 @@
     "test-curation"
     "teach"
     "project-map"
+    "recall"
     "review-queue"
     "epd-on-call"
     "impactful-writing"

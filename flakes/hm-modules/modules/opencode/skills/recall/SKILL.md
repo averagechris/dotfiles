@@ -33,6 +33,8 @@ For a named feature, file, subsystem, or bug, use the local `why` skill's eviden
 
 Treat every session-history result as historical context. Verify important claims against current files, `jj` or the repository's configured VCS, tests, PRs, Linear or GitHub issues, documentation, and other live artifacts. Do not call work complete because an old session said it was complete.
 
+After an interruption, distinguish the failed turn from the work it started. Check the original workspace and diff, active jobs, and the destination of the last write (for example, reviews on the exact PR head). A lost reply doesn't mean the write failed. Preserve partial work and prior decisions. If the outcome is unknown, say what would confirm it rather than repeating the write. Resume only the remaining work authorized by the current request.
+
 ## Return the brief
 
 - **Capsule.** Up to five bullets describing the work and overall state.

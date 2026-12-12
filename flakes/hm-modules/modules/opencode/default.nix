@@ -289,6 +289,7 @@ in {
           "test-curation"
           "teach"
           "project-map"
+          "recall"
           "impactful-writing"
           "technical-writing"
         ];
