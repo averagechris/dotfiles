@@ -63,6 +63,41 @@
     };
 
     checks.${system} = {
+      t3-bay-refresh = let
+        settings = self.darwinConfigurations.suremac.config.home-manager.users.chris.programs.t3code.userSettings;
+        setup = builtins.head (builtins.filter (s: s.runOnWorktreeCreate) settings.defaultProjectScripts);
+      in
+        assert setup.async;
+          pkgs.runCommand "t3-bay-refresh" {
+            nativeBuildInputs = [pkgs.gitMinimal pkgs.jujutsu];
+          } ''
+            export HOME="$(pwd -P)/home" XDG_CONFIG_HOME="$(pwd -P)/config"
+            export JJ_USER=test JJ_EMAIL=test@example.invalid
+            mkdir -p "$HOME/sureapp" "$XDG_CONFIG_HOME/bay" task
+            printf 'schema = 1\n[[groups]]\npath = "%s"\n' "$HOME/sureapp" > "$XDG_CONFIG_HOME/bay/config.toml"
+            git init -b main source
+            echo old > source/value
+            git -C source add value
+            git -C source -c user.name=test -c user.email=test@example.invalid commit -m old
+            for name in app api unrelated; do
+              jj git clone source "$HOME/sureapp/$name"
+            done
+            for name in app api; do
+              git -C "$HOME/sureapp/$name" worktree add --detach "$(pwd -P)/task/$name" HEAD
+            done
+            ln -s "$HOME/sureapp/unrelated" task/unrelated
+            echo new > source/value
+            git -C source -c user.name=test -c user.email=test@example.invalid commit -am new
+            export T3CODE_PROJECT_ROOT="$HOME/sureapp/app" T3CODE_WORKTREE_PATH="$(pwd -P)/task/app"
+            (cd task/app && ${setup.command})
+            for name in app api; do
+              grep -qx new "$HOME/sureapp/$name/value"
+              grep -qx old "task/$name/value"
+            done
+            grep -qx old "$HOME/sureapp/unrelated/value"
+            touch "$out"
+          '';
+
       opencode-jj-skills =
         pkgs.runCommand "opencode-jj-skills" {
           nativeBuildInputs = [
