@@ -138,8 +138,10 @@ outside the discovery path before the first Home Manager switch.
 
 The global guidance uses Sol 6.2 at medium reasoning for most work, steps up to
 Sol 6.2 high for deeper analysis, and prefers GPT-6.3 Astra high for very detailed
-work. T3 routes Astra delegates through OpenCode as
-`openrouter/openai/gpt-6.3-astra` with `variant = "high"`. This does not change
+work. Unless the user names a provider, T3 agents prefer native Codex
+`gpt-6.3-astra` with `reasoningEffort = "high"` when the active account lists it.
+Otherwise they select OpenCode `openrouter/openai/gpt-6.3-astra` with
+`variant = "high"` if available. This guidance does not change
 the current thread, the native Codex default or Michi's separate account.
 
 For a native Codex request, check `codex debug models` using the same binary
