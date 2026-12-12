@@ -149,6 +149,7 @@
           "memo"
           "project-map"
           "rdny-browser"
+          "recall"
           "review-queue"
           "rust-cargo"
           "teach"

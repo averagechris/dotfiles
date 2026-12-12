@@ -829,10 +829,11 @@ build time. Current examples include:
   evidence-backed investigations of intent and history
 - `teach`, for paced explanations that build a mental model from mechanics and,
   when needed, rationale
-- `recall`, for reconstructing current work state from live artifacts and bounded
-  session history
+- `recall`, shared with Codex and Claude Code, checks live jobs, partial edits
+  and external writes before resuming interrupted work
 - `reflect`, for evidence-backed lessons and proposed process or tooling
-  improvements; it waits for approval before applying anything
+  improvements; it uses private `Council impact:` summaries to check which
+  reviewers changed decisions and waits for approval before applying anything
 - `interrogate-me`, for independent adversarial reviews routed through the
   shared `subagent-selection` policy; it returns a lead verdict without fixes
 - `blast-radius`, for tracing compatibility and downstream breakage beyond a

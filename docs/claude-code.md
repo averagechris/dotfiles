@@ -30,7 +30,8 @@ pick up changes to these settings.
 
 The global `~/.claude/CLAUDE.md` uses the same working guidance, direnv
 instructions, and installed CLI inventory as Codex, with Claude-specific
-model guidance. Home Manager links the twelve shared workflows under
+model guidance. Home Manager links the thirteen shared workflows, including
+`recall` for recovering interrupted work, under
 `~/.claude/skills/`, with their companion files. A project's own instructions
 can live in `CLAUDE.md` or in `AGENTS.md`, which Claude Code reads by default
 when the project has no Claude-specific instruction file.

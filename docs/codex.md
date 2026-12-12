@@ -25,7 +25,8 @@ dotfiles.codex = {
 
 `modules/agent-guidance.md` supplies concise explanations, smaller changes,
 behavioral checks, and design judgment to Codex and OpenCode's Build and
-Orchestrator agents.
+Orchestrator agents. After a disconnect, check running work and the destination
+of an uncertain write before retrying, even within the same turn.
 Codex adds model-selection guidance and a command for loading direnv project
 environments in desktop sessions.
 The global guidance prefers installed CLIs for tasks they support, uses command
@@ -45,16 +46,18 @@ guidance is retained. `teach` shapes the explanation, `how` investigates mechani
 and `why` investigates rationale and history. Project discovery uses optional
 helper skills when available.
 
-`modules/agent-workflows.nix` registers ten portable skills independently of
+`modules/agent-workflows.nix` registers eleven portable skills independently of
 OpenCode: advisor-council, conventional-commits, test-curation, teach, project-map,
-review-queue, epd-on-call, impactful-writing, technical-writing, and rust-cargo.
+recall, review-queue, epd-on-call, impactful-writing, technical-writing, and rust-cargo.
+After an interruption, `recall` checks partial edits, running work and the
+destination of any uncertain write before recommending a next step.
 Their source directories remain under `modules/opencode/skills/`. Both clients consume the
 same rendered sources, as does [Claude Code](claude-code.md) on suremac.
 The registry retains strict patches, additive host
 instructions, full companion directories, and bundle audits.
 
 `modules/agent-workflows.nix` also registers `how` and `why` for Codex and Claude
-Code, bringing their default sets to twelve. `modules/agent-research-skills.nix`
+Code, bringing their default sets to thirteen. `modules/agent-research-skills.nix`
 adapts their OpenCode sources with checked replacements. The adapted skills use
 available delegation and session-history tools and keep the reference
 directories and evidence standards. OpenCode uses its own named-agent routing.
@@ -159,7 +162,9 @@ code is ready unless the user explicitly asks for a single reviewer for signoff.
 The parent owns severity: apply each seat's `Lead filter`, verify reachability,
 scope, external-platform proof, and complexity weight before acting on a
 blocker, treat `Complexity` findings on equal footing with `Defect` findings,
-and treat numeric scores as visibility rather than an automatic veto. Rounds
+and treat numeric scores as visibility rather than an automatic veto. The lead
+records unique verified contributions in the private handoff or scorecard,
+not in PR comments or a separate log. Rounds
 default to two (Round 2 delta-only) with no hard maximum: Round 3 runs
 autonomously only for a parent-verified blocker, and Round 4 or later requires
 a short 3-line check-in with the user. Prose edits never reset code signoff.

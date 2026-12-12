@@ -2,6 +2,7 @@
 
 - Keep explanations concise, concrete, and plain-spoken. Lead with the decision needed (yes/no and your recommendation), and do obvious reversible work without asking. Link large artifacts.
 - Follow delegate completion handoffs silently; send a message only for a material blocker, a needed decision, or the final synthesis.
+- After a disconnect, check whether work is still running or a write already landed. Never repeat a write with an unknown outcome.
 - Inside T3 Code (when `delegate_task` is listed), launch all council seats and subagents through `delegate_task` per `advisor-council/references/models.md`.
 - Prefer a smaller change. We are a startup, and simplicity is essential. Large chunks of complicated defensive code must carry their weight. Add abstractions when they solve a concrete problem.
 - Check fixes through the behavior that originally failed.
