@@ -140,9 +140,17 @@ outside the discovery path before the first Home Manager switch.
 ## Model selection and outside feedback
 
 The global guidance uses Sol 6.2 at medium reasoning for most work, steps up to
-Sol 6.2 high for deeper analysis, and tries Astra 6.2 high for very detailed work.
-Delegated tasks follow the same guidance. When a requested task model is
-unavailable, report which fallback actually ran.
+Sol 6.2 high for deeper analysis, and prefers GPT-6.3 Astra high for very detailed
+work. Unless the user names a provider, T3 agents prefer native Codex
+`gpt-6.3-astra` with `reasoningEffort = "high"` when the active account lists it.
+Otherwise they select OpenCode `openrouter/openai/gpt-6.3-astra` with
+`variant = "high"` if available. This guidance does not change
+the current thread, the native Codex default or Michi's separate account.
+
+For a native Codex request, check `codex debug models` using the same binary
+and account as T3. `--bundled` shows the shipped catalog, not account access.
+Use `gpt-6.3-astra` only if the active catalog lists it. Report unavailable
+routes and ask before substituting a provider or model.
 
 Use the shared `advisor-council` skill at consequential planning and
 implementation decisions and before marking substantial work ready; skip it for
@@ -152,7 +160,7 @@ Neon` as the default pilot seat for runtime and cross-system paths), adding
 `Gemini 4 Carbon` for security, infra/Terraform, cross-repo work, or 1-vs-1
 dissent, `GPT-6.1 Sol` (medium) for state, retry, concurrency, migrations, or
 money/data-loss logic, `Claude Fable 5.2` for single-pass architect-hold
-alternatives, and `GPT-6.2 Sol` or `Astra` on explicit request. Each seat's
+alternatives, and `GPT-6.2 Sol` or `GPT-6.3 Astra` on explicit request. Each seat's
 `Prompt nudge` (pasted into its brief) and `Lead filter` (applied before
 acting) live in one table in `references/models.md`. Use the reviewers the user
 requests; a full council adds every applicable seat for a single pass.

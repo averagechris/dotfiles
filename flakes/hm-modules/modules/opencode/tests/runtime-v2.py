@@ -51,6 +51,7 @@ assert config["compaction"] == {"auto": True, "keep": {"tokens": 15000}, "buffer
 assert config["warming"] is False
 compacted_models = config["providers"]["openrouter"]["models"]
 for model_id in ["~openai/gpt-sol-latest", "~openai/gpt-astra-latest",
+                 "openai/gpt-6.3-astra",
                  "~openai/gpt-luna-latest", "~anthropic/claude-fable-latest",
                  "anthropic/claude-opus-5.5",
                  "openai/gpt-5.6-sol", "openai/gpt-5.6-luna", "anthropic/claude-fable-5.1"]:
