@@ -6,6 +6,9 @@ use std::process::Command;
 #[path = "support/cow.rs"]
 mod cow;
 
+#[path = "support/refresh.rs"]
+mod refresh;
+
 fn home(name: &str) -> PathBuf {
     let root = fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("bay-bin-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
