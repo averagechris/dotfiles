@@ -1,4 +1,5 @@
 //! Device-wide facade for the repository-local workspace operations.
+mod refresh;
 use crate::bay_repo::{github_slug, route_group};
 use crate::ws::{discover_workspaces, run_ws, ws_config, ProjectGroup, WorkspaceKind, WsConfig};
 use serde::{Deserialize, Serialize};
@@ -83,11 +84,12 @@ fn run(mut args: Vec<OsString>) -> Result<()> {
         return Err(err(2, "usage", usage()));
     }
     let sub = args.remove(0).to_string_lossy().into_owned();
-    if !matches!(sub.as_str(), "list" | "ls" | "repo" | "add" | "rm" | "forget") { args.retain(|arg| arg != "--json"); }
+    if !matches!(sub.as_str(), "list" | "ls" | "repo" | "add" | "rm" | "forget" | "refresh") { args.retain(|arg| arg != "--json"); }
     match sub.as_str() {
         "list" | "ls" => list(args),
         "path" => path(args),
         "root" => root(args),
+        "refresh" => refresh::run(args),
         "add" => add(args),
         "rm" | "forget" => remove(args),
         "repo" => repo(args),
@@ -104,7 +106,7 @@ fn run(mut args: Vec<OsString>) -> Result<()> {
     }
 }
 fn usage() -> &'static str {
-    "Usage: bay list|ls [REPO] [--json]\n       bay repo find <query> [--owner LOGIN] [--limit N] [--json]\n       bay repo clone <input> [--group PATH] [--as NAME] [--protocol ssh|https] [--depth N] [--json]\n       bay path <selector>\n       bay root [REPO]\n       bay add [<repo>/]<name> [-r REV] [--repo PATH] [--at DIR] [--json]\n       bay rm|forget <selector> [jj ws forget options]\n       bay prune [REPO] [--dry-run] [--delete] [--pick] [--yes]\n       bay gc [REPO] [--older-than DUR] [--dry-run]\n       bay du [REPO]\n       bay sweep [REPO|--all] [--idle DUR] [--dry-run]"
+    "Usage: bay list|ls [REPO] [--json]\n       bay repo find <query> [--owner LOGIN] [--limit N] [--json]\n       bay repo clone <input> [--group PATH] [--as NAME] [--protocol ssh|https] [--depth N] [--json]\n       bay path <selector>\n       bay root [REPO]\n       bay refresh [REPO...|--all] [--dry-run]\n       bay add [<repo>/]<name> [-r REV] [--repo PATH] [--at DIR] [--json]\n       bay rm|forget <selector> [jj ws forget options]\n       bay prune [REPO] [--dry-run] [--delete] [--pick] [--yes]\n       bay gc [REPO] [--older-than DUR] [--dry-run]\n       bay du [REPO]\n       bay sweep [REPO|--all] [--idle DUR] [--dry-run]"
 }
 
 #[derive(Debug, Deserialize)]

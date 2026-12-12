@@ -42,6 +42,7 @@ Different groups may use different workspace directory names. Home Manager write
 | List repositories and workspaces | `bay list --json` | Device-wide |
 | Print a workspace path | `bay path <repo>/<name>` | Device-wide |
 | Print a repository's workspace root | `bay root <repo>` | Device-wide |
+| Advance idle default checkouts | `bay refresh [REPO...\|--all] [--dry-run]` | Selected repositories |
 | Remove a task workspace | `bay rm <repo>/<name>` | Device-wide |
 | Inspect one repository's workspaces | `jj ws list` | Current repository |
 | Use setup or removal overrides | `jj ws add`, `jj ws forget` | Current repository |
@@ -49,7 +50,17 @@ Different groups may use different workspace directory names. Home Manager write
 
 A selector with `repo/name` is unambiguous. A bare workspace name first uses the repository containing the current directory. Outside a repository, the name must be unique across configured groups.
 
-Maintenance never runs across every configured repository. Give Bay a repository selector, or run it from a checkout that identifies one.
+Device-wide refresh and sweep require explicit `--all`. Otherwise select repositories or run from a checkout that identifies one.
+
+## Refreshing default checkouts
+
+`bay refresh` targets the registered `default` workspace even when invoked from a task workspace. Pass names or absolute paths for a batch, for example `bay refresh ~/sureapp/surecraft-core ~/sureapp/surecraft-apps`. Use `--dry-run` to check **cached** remote bookmarks without fetching, snapshotting or changing the checkout. `--all` visits configured groups, not just the current group.
+
+Only direct, colocated group checkouts with a recorded default workspace path qualify. Bay uses the literal `trunk()` target on `origin` (`main`, `master`, `develop`, `dev` or `trunk`), or Git's local `origin/HEAD` for jj's built-in alias. It skips unknown bases. The Git checkout must be detached at the sole parent of an empty, undescribed, unbookmarked jj leaf. Local edits, untracked files, conflicts, unpublished parents and divergent history prevent an advance.
+
+Bay fetches only the chosen branch and moves the empty working copy only if its parent is an ancestor of the fetched tip. It never calls `jj sync`. Concurrent refreshes of the same store skip rather than wait. The lock coordinates Bay refreshes, not editors or other tools. Don't start edits in a default checkout during a refresh.
+
+Look for `advanced` or `current` per repository. A skip is not evidence of freshness: `fetched; skipped` updated remote information only, and other skips may not have fetched at all. A failed selection or fetch returns nonzero after the remaining repositories run. No background timer or freshness cache is installed.
 
 ## Find, clone, add
 
