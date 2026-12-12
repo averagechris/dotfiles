@@ -630,25 +630,17 @@ Agent-exposed tools and MCPs are configured separately:
 By default, all OpenCode-enabled hosts install:
 
 - `jj` - Jujutsu VCS
-- `nodejs` - JavaScript runtime
-- `python3` - Python runtime
+- `node` - JavaScript runtime, also available as `nodejs` for existing scripts
+- `python3` - Python with SQLite, zlib and PyYAML
 - `rg` - fast code search
 
-These come from the module's built-in default tool list:
-
-```nix
-[
-  { package = jujutsu; name = "jj"; description = "Jujutsu VCS"; }
-  { package = nodejs; name = "nodejs"; description = "JavaScript runtime"; }
-  { package = python3Minimal; name = "python3"; description = "Python runtime"; }
-  { package = ripgrep; name = "rg"; description = "fast code search"; }
-]
-```
-
-The Python entry intentionally uses the minimal interpreter package. It is enough
-for ad hoc agent scripts and avoids retaining the full Darwin compiler/SDK
-closure through the standard Python build on macOS. Use a project dev shell for
-workflows that need extra Python packages or a specific interpreter version.
+The Home Manager profile supplies these tools to shells outside project dev
+environments. Full Python can retain the Darwin compiler and SDK on hosts that
+don't already use them. Keep application dependencies in project dev shells.
+After activation, check `node -v`, `nodejs -v` and
+`python3 -c 'import sqlite3, yaml, zlib'` outside a project. Shared guidance
+quotes tool globs in zsh and uses the [Linear CLI](linear-cli.md) when T3
+cannot browse a project's issues.
 
 Each entry defines:
 
@@ -704,8 +696,8 @@ Primary agent prompts render a concise structured runtime note dynamically, for
 example:
 
 > Your runtime is a macOS environment. By default, your environment includes
-> these additional tools: jj (Jujutsu VCS), nodejs (JavaScript runtime),
-> python3 (Python runtime), rg (fast code search), aws (AWS CLI), ctx (agent
+> these additional tools: jj (Jujutsu VCS), node (JavaScript runtime, also nodejs),
+> python3 (Python with SQLite and PyYAML), rg (fast code search), aws (AWS CLI), ctx (agent
 > history search CLI), kubectl (Kubernetes CLI), pup
 > (Datadog CLI), sentry (Sentry CLI), ntn (Notion CLI), gh (GitHub CLI), showboat
 > (work documentation CLI), linear (Linear CLI), granola (Granola meeting notes
