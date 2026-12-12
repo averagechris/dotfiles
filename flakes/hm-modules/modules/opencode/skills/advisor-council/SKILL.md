@@ -13,7 +13,7 @@ We are a startup: simplicity carries equal weight with catching real bugs. Rejec
      - **Gemini 4 Carbon (high):** security, auth or credentials, PII, infra/Terraform, CI rollouts, cross-repo changes, or unresolved 1-vs-1 dissent.
      - **GPT-6.1 Sol (medium):** complex state machines, retries, concurrency, migrations, or money/data-loss paths.
      - **Claude Fable 5.2 (high):** single-pass design alternatives and architect-hold pressure tests.
-     - **GPT-6.2 Sol / Astra (high):** explicit request for a deep bug-hunt or security proof.
+     - **GPT-6.2 Sol / GPT-6.3 Astra (high):** explicit request for a deep bug-hunt or security proof.
    - **Full council:** Single-pass audit when explicitly requested or for major architecture choices. Do not iterate a full council across rounds.
    Honor any user-requested lineup. Give each reviewer fresh context and collect independent, read-only findings in parallel before sharing verdicts.
 2. **Frame the decision and apply per-seat calibration.** Give each reviewer the goal, acceptance criteria, constraints, pinned diff/revision, callers, config, and tests. Read [references/models.md](references/models.md): **paste each drafted seat's `Prompt nudge` into its brief, and apply its `Lead filter` before acting on its findings.** Ask reviewers to challenge complexity and name a simpler alternative. On follow-up rounds, state intentional scope boundaries plainly and ask whether they leave broken invariants or regressions.

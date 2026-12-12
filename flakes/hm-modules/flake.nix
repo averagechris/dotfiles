@@ -424,6 +424,7 @@
             expected = [
               "~openai/gpt-sol-latest"
               "~openai/gpt-astra-latest"
+              "openai/gpt-6.3-astra"
               "~openai/gpt-luna-latest"
               "~anthropic/claude-fable-latest"
               "anthropic/claude-opus-5.5"

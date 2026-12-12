@@ -42,7 +42,8 @@ This keeps OpenCode close to upstream releases while preserving the normal
 
 The managed V2 configuration keeps local automatic compaction enabled, retains
 15,000 recent tokens, and uses the default 20,000-token buffer. For the
-OpenRouter Sol, Astra, Luna, and Fable aliases and the pinned Opus model it
+OpenRouter Sol, Astra, Luna, and Fable aliases and the pinned Opus and
+GPT-6.3 Astra (`openrouter/openai/gpt-6.3-astra`) models it
 overrides the catalog
 `limit.input` value to 370,000 and selects `compaction.mode = "local"`. It does
 not enable provider-native compaction or replace catalog IDs, capabilities, or
