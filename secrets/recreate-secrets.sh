@@ -24,6 +24,7 @@ SECRETS=(
   "gpg-private-key.age"
   "gpg-key-id.age"
   "granola-token.age"
+  "t3code-speech-words-work.age"
   "cachix-auth-token.age"
   "thorny/zeroclaw-env.age"
 )

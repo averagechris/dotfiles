@@ -98,6 +98,120 @@
             touch "$out"
           '';
 
+      t3-speech-custom-words = let
+        mergeScript = "${inputs.hm-modules.outPath}/modules/t3code-merge-speech-words.py";
+      in
+        pkgs.runCommand "t3-speech-custom-words" {
+          nativeBuildInputs = [pkgs.python3];
+        } ''
+          python3 - <<'PY'
+          import json, os, pathlib, stat, subprocess, tempfile
+
+          script = "${mergeScript}"
+          sentinel = "SENTINEL_PRIVATE_WORD_9481"
+
+          with tempfile.TemporaryDirectory() as td:
+              td = pathlib.Path(td)
+              target = td / "client-settings.json"
+              public = td / "public.json"
+              secret = td / "secret.json"
+
+              public.write_text(json.dumps([
+                  {"term": "OpenCode", "aliases": []},
+              ]), encoding="utf-8")
+
+              target.write_text(json.dumps({
+                  "fontSizePrompt": 14,
+                  "voiceShortcutMode": "auto",
+                  "speechCustomWords": [{"term": "Stale", "aliases": []}],
+              }), encoding="utf-8")
+
+              # 49 ASCII chars + 1 supplementary char = 51 UTF-16 code units (over T3's 50 limit)
+              astral_overlong = f"{sentinel}_" + ("x" * (48 - len(sentinel))) + "\U0001F600"
+              secret.write_text(json.dumps([
+                  {"term": "ExampleInternal", "aliases": ["exampel internal", "example  internal", "\ufeff"]},
+                  {"term": "opencode", "aliases": [sentinel]},
+                  {"term": astral_overlong, "aliases": []},
+                  {"term": "\ufeff", "aliases": []},
+              ]), encoding="utf-8")
+
+              # Dry-run must leave target untouched and never leak private words to logs
+              dry = subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(secret), "--mode", "0600", "--dry-run"],
+                  capture_output=True, text=True, check=True,
+              )
+              assert "Would update" in dry.stdout
+              assert sentinel not in dry.stdout and sentinel not in dry.stderr
+              assert json.loads(target.read_text())["speechCustomWords"] == [{"term": "Stale", "aliases": []}]
+
+              # Real merge preserves unrelated keys, replaces speechCustomWords, normalizes/dedupes,
+              # enforces UTF-16/BOM limits, sets 0600, and leaks no spellings to logs
+              run = subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(secret), "--mode", "0600"],
+                  capture_output=True, text=True, check=True,
+              )
+              assert sentinel not in run.stdout and sentinel not in run.stderr
+              assert stat.S_IMODE(target.stat().st_mode) == 0o600
+              # Re-running after a looser UI write repairs permissions even when content is unchanged
+              os.chmod(target, 0o644)
+              subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(secret), "--mode", "0600"],
+                  capture_output=True, text=True, check=True,
+              )
+              assert stat.S_IMODE(target.stat().st_mode) == 0o600
+              merged = json.loads(target.read_text())
+              assert merged["fontSizePrompt"] == 14
+              assert merged["voiceShortcutMode"] == "auto"
+              entries = merged["speechCustomWords"]
+              normalized_terms = [e["term"].lower() for e in entries]
+              assert len(normalized_terms) == len(set(normalized_terms))
+              assert normalized_terms == ["opencode", "exampleinternal"]
+              ex_entry = next(e for e in entries if e["term"] == "ExampleInternal")
+              assert ex_entry["aliases"] == ["exampel internal", "example internal"]
+
+              # Wrapped {"settings": {...}} compatibility document updates inner settings only
+              wrapped = td / "wrapped-client-settings.json"
+              wrapped.write_text(json.dumps({
+                  "version": 1,
+                  "settings": {"fontSizePrompt": 16, "speechCustomWords": []},
+              }), encoding="utf-8")
+              subprocess.run(
+                  ["python3", script, "--target", str(wrapped), "--public-file", str(public),
+                   "--mode", "0600"],
+                  capture_output=True, text=True, check=True,
+              )
+              wrapped_doc = json.loads(wrapped.read_text())
+              assert "speechCustomWords" not in wrapped_doc
+              assert wrapped_doc["settings"]["fontSizePrompt"] == 16
+              assert wrapped_doc["settings"]["speechCustomWords"] == [{"term": "OpenCode", "aliases": []}]
+
+              # Missing secret file must leave existing client-settings.json untouched
+              before = target.read_text()
+              missing = subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(td / "missing.json"), "--mode", "0600"],
+                  capture_output=True, text=True, check=True,
+              )
+              assert "leaving existing speechCustomWords unchanged" in missing.stderr
+              assert target.read_text() == before
+
+              # Malformed secret JSON must fail non-zero and preserve existing target
+              bad = td / "bad.json"
+              bad.write_text("{not json", encoding="utf-8")
+              failed = subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(bad), "--mode", "0600"],
+                  capture_output=True, text=True,
+              )
+              assert failed.returncode != 0
+              assert target.read_text() == before
+          PY
+          touch "$out"
+        '';
+
       opencode-jj-skills =
         pkgs.runCommand "opencode-jj-skills" {
           nativeBuildInputs = [

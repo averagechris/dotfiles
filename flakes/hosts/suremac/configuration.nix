@@ -233,6 +233,12 @@ in {
       owner = "chris";
       mode = "0400";
     };
+
+    t3code-speech-words-work = {
+      file = ../../../secrets/t3code-speech-words-work.age;
+      owner = "chris";
+      mode = "0400";
+    };
   };
 
   nixpkgs.config.allowUnfree = true;
@@ -482,7 +488,10 @@ in {
       ./aws.nix
     ];
 
-    dotfiles.t3code.openrouterApiKeyFile = config.age.secrets.openrouter-api-key.path;
+    dotfiles.t3code = {
+      openrouterApiKeyFile = config.age.secrets.openrouter-api-key.path;
+      speechCustomWordsFiles = [config.age.secrets.t3code-speech-words-work.path];
+    };
     programs.t3code.userSettings = {
       # The mutable settings merge preserves omitted fields. Clear the
       # external URL so T3 launches the wrapped OpenCode binary, while keeping

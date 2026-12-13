@@ -31,15 +31,64 @@
     export OPENROUTER_API_KEY
     exec ${lib.escapeShellArg opencodeProfileBin} "$@"
   '';
+  hasSpeechCustomWords = cfg.speechCustomWords != [] || cfg.speechCustomWordsFiles != [];
+  publicSpeechCustomWordsFile = pkgs.writeText "t3code-speech-custom-words.json" (
+    builtins.toJSON (map (entry: {
+        inherit (entry) term aliases;
+      })
+      cfg.speechCustomWords)
+  );
+  clientSettingsPath = "${config.home.homeDirectory}/.t3/userdata/client-settings.json";
+  speechWordType = lib.types.submodule {
+    options = {
+      term = lib.mkOption {
+        type = lib.types.str;
+        description = "Canonical spelling (1-50 characters) for T3 Code voice transcription.";
+      };
+      aliases = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = ''
+          Up to 8 mis-transcriptions (1-50 characters each) replaced
+          case-insensitively with `term`. Avoid ordinary English words.
+        '';
+      };
+    };
+  };
 in {
-  options.dotfiles.t3code.openrouterApiKeyFile = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = ''
-      Runtime path to an OpenRouter API key for OpenCode launched by T3 Code.
-      The key is read when the OpenCode process starts and is never embedded in
-      Nix store settings or the launcher.
-    '';
+  options.dotfiles.t3code = {
+    openrouterApiKeyFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Runtime path to an OpenRouter API key for OpenCode launched by T3 Code.
+        The key is read when the OpenCode process starts and is never embedded in
+        Nix store settings or the launcher.
+      '';
+    };
+
+    speechCustomWords = lib.mkOption {
+      type = lib.types.listOf speechWordType;
+      default = [];
+      description = ''
+        Public custom voice dictionary entries merged into T3 Code's
+        `~/.t3/userdata/client-settings.json` (`speechCustomWords`). Keep
+        work-internal or private terms out of this option and supply them via
+        `speechCustomWordsFiles` (for example, backed by agenix) instead.
+      '';
+    };
+
+    speechCustomWordsFiles = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = ''
+        Runtime paths to JSON files containing additional T3 Code
+        `speechCustomWords` entries (for example, agenix-decrypted work jargon).
+        Each file must be a JSON array of `{"term": "...", "aliases": [...]}`
+        objects (`aliases` optional). Files are read during Home Manager
+        activation and never copied into the Nix store.
+      '';
+    };
   };
 
   config = {
@@ -48,7 +97,81 @@ in {
         assertion = config.programs.opencode.enable && config.programs.opencode.package != null;
         message = "dotfiles.t3code requires programs.opencode.enable = true with a non-null package so opencode is present in home.profileDirectory.";
       }
+      {
+        assertion =
+          !hasSpeechCustomWords
+          || (config.programs.t3code.mutableClientSettings && !(config.programs.t3code.clientSettings ? speechCustomWords));
+        message = "dotfiles.t3code.speechCustomWords* requires programs.t3code.mutableClientSettings = true and programs.t3code.clientSettings.speechCustomWords unset.";
+      }
     ];
+
+    dotfiles.t3code.speechCustomWords = lib.mkDefault [
+      {
+        term = "T3 Code";
+        aliases = ["t3code"];
+      }
+      {term = "OpenCode";}
+      {term = "OpenRouter";}
+      {
+        term = "Agenix";
+        aliases = ["age nix"];
+      }
+      {
+        term = "Nixpkgs";
+        aliases = ["nix pkgs"];
+      }
+      {
+        term = "nix-darwin";
+        aliases = ["nix darwin"];
+      }
+      {term = "Jujutsu";}
+      {term = "jj";}
+      {
+        term = "ZeroClaw";
+        aliases = ["zero claw"];
+      }
+      {term = "rdny";}
+      {
+        term = "Suremac";
+        aliases = ["sure mac"];
+      }
+      {
+        term = "WezTerm";
+        aliases = ["wez term"];
+      }
+      {
+        term = "Hyprland";
+        aliases = ["hyper land" "hyperland"];
+      }
+      {
+        term = "sccache";
+        aliases = ["sc cache"];
+      }
+      {
+        term = "KISS principle";
+        aliases = ["kiss principal"];
+      }
+    ];
+
+    home.activation.t3codeSpeechCustomWords = lib.mkIf hasSpeechCustomWords (
+      lib.hm.dag.entryAfter (
+        ["writeBoundary"]
+        ++ lib.optional (config.programs.t3code.mutableClientSettings && config.programs.t3code.clientSettings != {}) "t3codeClientSettingsActivation"
+      ) ''
+        (
+          args=(
+            --target ${lib.escapeShellArg clientSettingsPath}
+            --public-file ${lib.escapeShellArg publicSpeechCustomWordsFile}
+            ${lib.concatMapStringsSep "\n            " (file: "--secret-file ${lib.escapeShellArg file}") cfg.speechCustomWordsFiles}
+            ${lib.optionalString (cfg.speechCustomWordsFiles != []) "--mode 0600"}
+          )
+          if [[ -v DRY_RUN ]]; then
+            args+=(--dry-run)
+          fi
+          ${pkgs.python3}/bin/python3 ${./t3code-merge-speech-words.py} "''${args[@]}"
+        )
+      ''
+    );
 
     home.packages = lib.optional (cfg.openrouterApiKeyFile != null) opencodeWithOpenrouter;
     home.sessionVariables = telemetryEnvironment;
