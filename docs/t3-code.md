@@ -58,16 +58,16 @@ defaults (each overridable per host with `lib.mkDefault`):
   embedded in the Nix store; when secret files are configured, the merger
   writes `client-settings.json` atomically with mode `0600`. If a configured
   secret file is unreadable during bootstrap, activation logs a warning and
-  leaves the existing `client-settings.json` unchanged.
+  preserves any existing `speechCustomWords` entries without overwriting them.
 
 ## Custom voice dictionary
 
 T3 Code stores personal voice dictionary entries in
 `~/.t3/userdata/client-settings.json` under `speechCustomWords`. Each entry has
-the shape `{"term": "Agenix", "aliases": ["age nix"]}` (the merger also accepts
-bare strings as shorthand for empty aliases). T3 Code enforces a maximum of
-**100 entries**, **8 aliases per entry**, **50 characters per spelling**, and
-**global case-insensitive uniqueness** across every `term` and `alias`.
+the shape `{"term": "Agenix", "aliases": ["age nix"]}` (`aliases` optional).
+T3 Code enforces a maximum of **100 entries**, **8 aliases per entry**, **50
+UTF-16 code units per spelling**, and **global case-insensitive uniqueness**
+across every `term` and `alias`.
 
 - `term` biases speech recognition vocabulary and fuzzy phonetic correction.
 - `aliases` run exact case-insensitive whole-word replacement on every
@@ -75,7 +75,9 @@ bare strings as shorthand for empty aliases). T3 Code enforces a maximum of
 
 Home Manager owns `speechCustomWords` whenever `dotfiles.t3code.speechCustomWords`
 or `dotfiles.t3code.speechCustomWordsFiles` is non-empty, while preserving all
-other UI-managed keys in `client-settings.json`. To edit `suremac`'s encrypted
+other UI-managed keys in `client-settings.json`. Set
+`dotfiles.t3code.speechCustomWords = []` (with no `speechCustomWordsFiles`) on
+a host to keep the dictionary UI-owned there. To edit `suremac`'s encrypted
 work dictionary, run:
 
 ```bash

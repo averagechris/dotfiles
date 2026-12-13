@@ -21,12 +21,17 @@ from typing import Any
 
 MAX_ENTRIES = 100
 MAX_ALIASES = 8
-MAX_WORD_LEN = 50
-NIX_STORE_PREFIX = "/nix/store/"
+MAX_WORD_UTF16_UNITS = 50
 
 
 def normalize_word(value: str) -> str:
-    return unicodedata.normalize("NFC", re.sub(r"\s+", " ", value).strip())
+    # Match JS trim() + whitespace collapse + NFC normalization (includes BOM U+FEFF).
+    collapsed = re.sub(r"[\s\ufeff]+", " ", value).strip()
+    return unicodedata.normalize("NFC", collapsed)
+
+
+def utf16_length(value: str) -> int:
+    return len(value.encode("utf-16-le")) // 2
 
 
 def load_word_file(path: pathlib.Path, *, required: bool) -> list[Any] | None:
@@ -62,29 +67,29 @@ def load_word_file(path: pathlib.Path, *, required: bool) -> list[Any] | None:
     return raw
 
 
-def normalize_entries(raw_entries: list[tuple[pathlib.Path, Any]]) -> list[dict[str, Any]]:
+def normalize_entries(
+    raw_entries: list[tuple[pathlib.Path, int, Any]],
+) -> list[dict[str, Any]]:
     seen: set[str] = set()
     result: list[dict[str, Any]] = []
 
-    for source_path, entry in raw_entries:
-        if isinstance(entry, str):
-            raw_term = entry
-            raw_aliases: list[Any] = []
-        elif isinstance(entry, dict):
-            raw_term = entry.get("term")
-            raw_aliases = entry.get("aliases", [])
-        else:
+    for source_path, entry_idx, entry in raw_entries:
+        if not isinstance(entry, dict):
             print(
-                f"t3code-speech-words: invalid entry in {source_path} (expected string or object)",
+                f"t3code-speech-words: invalid entry at {source_path}[{entry_idx}] (expected object)",
                 file=sys.stderr,
             )
             sys.exit(1)
 
-        if not isinstance(raw_term, str) or not isinstance(raw_aliases, list) or not all(
-            isinstance(a, str) for a in raw_aliases
+        raw_term = entry.get("term")
+        raw_aliases = entry.get("aliases", [])
+        if (
+            not isinstance(raw_term, str)
+            or not isinstance(raw_aliases, list)
+            or not all(isinstance(a, str) for a in raw_aliases)
         ):
             print(
-                f"t3code-speech-words: invalid term/aliases types in {source_path}",
+                f"t3code-speech-words: invalid term/aliases types at {source_path}[{entry_idx}]",
                 file=sys.stderr,
             )
             sys.exit(1)
@@ -92,13 +97,13 @@ def normalize_entries(raw_entries: list[tuple[pathlib.Path, Any]]) -> list[dict[
         term = normalize_word(raw_term)
         if not term:
             print(
-                f"t3code-speech-words: skipping empty term in {source_path}",
+                f"t3code-speech-words: skipping empty term at {source_path}[{entry_idx}]",
                 file=sys.stderr,
             )
             continue
-        if len(term) > MAX_WORD_LEN:
+        if utf16_length(term) > MAX_WORD_UTF16_UNITS:
             print(
-                f"t3code-speech-words: skipping term longer than {MAX_WORD_LEN} chars in {source_path}: {term!r}",
+                f"t3code-speech-words: skipping overlong term (> {MAX_WORD_UTF16_UNITS} UTF-16 units) at {source_path}[{entry_idx}]",
                 file=sys.stderr,
             )
             continue
@@ -106,38 +111,38 @@ def normalize_entries(raw_entries: list[tuple[pathlib.Path, Any]]) -> list[dict[
         term_key = term.lower()
         if term_key in seen:
             print(
-                f"t3code-speech-words: skipping duplicate term {term!r} from {source_path}",
+                f"t3code-speech-words: skipping duplicate term at {source_path}[{entry_idx}]",
                 file=sys.stderr,
             )
             continue
 
         if len(result) >= MAX_ENTRIES:
             print(
-                f"t3code-speech-words: reached {MAX_ENTRIES}-entry limit; dropping {term!r} from {source_path}",
+                f"t3code-speech-words: reached {MAX_ENTRIES}-entry limit; dropping {source_path}[{entry_idx}]",
                 file=sys.stderr,
             )
             continue
 
         seen.add(term_key)
         aliases: list[str] = []
-        for raw_alias in raw_aliases:
+        for alias_idx, raw_alias in enumerate(raw_aliases):
             alias = normalize_word(raw_alias)
-            if not alias or len(alias) > MAX_WORD_LEN:
+            if not alias or utf16_length(alias) > MAX_WORD_UTF16_UNITS:
                 print(
-                    f"t3code-speech-words: skipping invalid alias {raw_alias!r} for {term!r} in {source_path}",
+                    f"t3code-speech-words: skipping invalid alias at {source_path}[{entry_idx}].aliases[{alias_idx}]",
                     file=sys.stderr,
                 )
                 continue
             alias_key = alias.lower()
             if alias_key in seen:
                 print(
-                    f"t3code-speech-words: skipping duplicate alias {alias!r} for {term!r} in {source_path}",
+                    f"t3code-speech-words: skipping duplicate alias at {source_path}[{entry_idx}].aliases[{alias_idx}]",
                     file=sys.stderr,
                 )
                 continue
             if len(aliases) >= MAX_ALIASES:
                 print(
-                    f"t3code-speech-words: reached {MAX_ALIASES}-alias limit for {term!r}; dropping {alias!r}",
+                    f"t3code-speech-words: reached {MAX_ALIASES}-alias limit at {source_path}[{entry_idx}]; dropping remaining aliases",
                     file=sys.stderr,
                 )
                 break
@@ -147,21 +152,6 @@ def normalize_entries(raw_entries: list[tuple[pathlib.Path, Any]]) -> list[dict[
         result.append({"term": term, "aliases": aliases})
 
     return result
-
-
-def resolve_target(target_arg: str) -> pathlib.Path:
-    display_path = pathlib.Path(target_arg)
-    if display_path.is_symlink():
-        resolved = display_path.resolve(strict=False)
-    else:
-        resolved = display_path
-    if str(resolved).startswith(NIX_STORE_PREFIX):
-        print(
-            f"t3code-speech-words: target '{display_path}' resolves into the Nix store; refusing to replace it.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    return resolved
 
 
 def parse_args() -> argparse.Namespace:
@@ -194,16 +184,16 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    target = resolve_target(args.target)
+    target = pathlib.Path(args.target)
     mode = int(args.mode, 8) if args.mode is not None else None
 
-    collected: list[tuple[pathlib.Path, Any]] = []
+    collected: list[tuple[pathlib.Path, int, Any]] = []
     for public_arg in args.public_file:
         path = pathlib.Path(public_arg)
         entries = load_word_file(path, required=True)
         assert entries is not None
-        for entry in entries:
-            collected.append((path, entry))
+        for idx, entry in enumerate(entries):
+            collected.append((path, idx, entry))
 
     missing_secret = False
     for secret_arg in args.secret_file:
@@ -212,12 +202,12 @@ def main() -> int:
         if entries is None:
             missing_secret = True
             continue
-        for entry in entries:
-            collected.append((path, entry))
+        for idx, entry in enumerate(entries):
+            collected.append((path, idx, entry))
 
     if missing_secret:
         print(
-            f"t3code-speech-words: leaving {target} unchanged because one or more secret files were unreadable.",
+            f"t3code-speech-words: leaving existing speechCustomWords unchanged at {target} because one or more secret files were unreadable.",
             file=sys.stderr,
         )
         return 0
@@ -225,9 +215,7 @@ def main() -> int:
     merged = normalize_entries(collected)
 
     if args.dry_run:
-        print(
-            f"Would update {target} with {len(merged)} speechCustomWords entries"
-        )
+        print(f"Would update {target} with {len(merged)} speechCustomWords entries")
         return 0
 
     existing: dict[str, Any] = {}
@@ -250,15 +238,24 @@ def main() -> int:
                 return 1
             existing = parsed
 
-    if target.exists() and existing.get("speechCustomWords") == merged:
-        if mode is not None:
-            current_mode = stat.S_IMODE(target.stat().st_mode)
-            if current_mode != mode:
-                os.chmod(target, mode)
+    if "settings" in existing:
+        if not isinstance(existing["settings"], dict):
+            print(
+                f"t3code-speech-words: expected JSON object at .settings in {target}; refusing to overwrite.",
+                file=sys.stderr,
+            )
+            return 1
+        updated = dict(existing)
+        settings_obj = dict(existing["settings"])
+        updated["settings"] = settings_obj
+    else:
+        updated = dict(existing)
+        settings_obj = updated
+
+    if target.exists() and settings_obj.get("speechCustomWords") == merged:
         return 0
 
-    updated = dict(existing)
-    updated["speechCustomWords"] = merged
+    settings_obj["speechCustomWords"] = merged
     rendered = json.dumps(updated, indent=2, ensure_ascii=False) + "\n"
 
     target.parent.mkdir(parents=True, exist_ok=True)

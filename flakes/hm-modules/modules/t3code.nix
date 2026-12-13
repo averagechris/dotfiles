@@ -85,7 +85,7 @@ in {
         Runtime paths to JSON files containing additional T3 Code
         `speechCustomWords` entries (for example, agenix-decrypted work jargon).
         Each file must be a JSON array of `{"term": "...", "aliases": [...]}`
-        objects or bare term strings. Files are read during Home Manager
+        objects (`aliases` optional). Files are read during Home Manager
         activation and never copied into the Nix store.
       '';
     };
