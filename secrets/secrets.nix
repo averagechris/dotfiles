@@ -39,14 +39,8 @@ in {
   # Regenerate with `render-eks-kubeconfig` and paste into `agenix -e`.
   "suremac-kubeconfig-eks.age".publicKeys = [suremac-key];
 
-  # Thorny secrets (fleet-cache-warmer)
-  # Cachix auth token with write access to the averagechris-dotfiles cache.
-  # Ships as the literal placeholder REPLACE_ME until provisioned; the warmer
-  # service skips itself while the placeholder is in place.
+  # Retain the independent Cachix credential for rotation, not host deployment.
   "cachix-auth-token.age".publicKeys = systems-keys ++ [suremac-key];
-
-  # Thorny secrets
-  "thorny/hut-access-token.age".publicKeys = systems-keys ++ [suremac-key];
 
   # ZeroClaw household assistant environment file (systemd EnvironmentFile):
   # BOT_TOKEN, KAGI_API_KEY, TG_OWNER_ID, TG_PARTNER_ID, TG_HOUSEHOLD_CHAT_ID.

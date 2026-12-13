@@ -339,7 +339,7 @@ The base-lib flake depends on several external inputs:
 | `deploy-rs` | github:serokell/deploy-rs | Remote deployment |
 | `pre-commit-hooks` | github:cachix/pre-commit-hooks.nix | Git hooks |
 | `agenix` | github:ryantm/agenix | Secrets management |
-| `titlecase` | sourcehut:~averagechris/titlecase | Text utility |
+| `titlecase` | github:averagechris/titlecase | Text utility |
 | `flake-utils` | github:numtide/flake-utils | Flake utilities |
 
 ## Usage examples

@@ -88,7 +88,7 @@ the 2026-07-09 flake performance audit and follow-up plan.
 | **tom** | x86_64-linux | Home server (home-assistant) | Requires `openssl-1.1.1w` |
 | **cruber** | x86_64-linux | COSMIC desktop, Dell XPS | SSH deployable |
 | **tater** | x86_64-linux | Hyprland desktop, ThinkPad T14s | SSH deployable |
-| **trainwreck** | aarch64-linux | SourceHut/Forgejo VPS | Eval in ordinary CI; native ARM build is manual |
+| **trainwreck** | aarch64-linux | Hetzner VPS | Eval in ordinary CI; native ARM build is manual |
 | **taz** | x86_64-linux | Linode VM, Searx | Inactive |
 | **tootsie** | x86_64-linux | Linode VM, Tailscale exit node | Inactive |
 

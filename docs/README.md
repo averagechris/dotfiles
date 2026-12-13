@@ -47,7 +47,7 @@
 - [dev-cache](/docs/dev-cache.md) - `dotfiles.devCache` module: sccache, periodic nix GC, cargo-sweep, Docker pruning, and the darwin root GC reminder
 - [tater desktop testing](/docs/tater-desktop-testing.md) - Static and runtime checks for tater's Hyprland, greetd, Eww, display, and Wi-Fi setup
 - [tater power and thermal tuning](/docs/tater-power-thermal.md) - ThinkPad T14s power, thermal, and fan-management tuning notes
-- [thorny / thelio-nixos](/docs/thorny.md) - System76 Thelio remote builder, Hyprland workstation, homepage refresh scheduler, dotfiles build-cache, and self-deploy notes
+- [thorny / thelio-nixos](/docs/thorny.md) - System76 Thelio remote builder, Hyprland workstation, dotfiles build-cache, and self-deploy notes
 - [tom](/docs/tom.md) - Home Assistant and Calibre-Web host deployment notes
 - [trainwreck](/docs/trainwreck.md) - trainwreck VPS role, deployment, and self-deploy notes
 - [zeroclaw](/docs/zeroclaw.md) - Thorny's one-bot ZeroClaw Telegram assistant: personality, invitations, isolated memo stores, background scheduling, owner shell, media editing, Kagi search, and Codex login

@@ -84,189 +84,6 @@
     '';
   };
 
-  averagechrisSiteRefresh = pkgs.writeShellApplication {
-    name = "averagechris-site-refresh";
-    runtimeInputs = with pkgs; [
-      coreutils
-      gitMinimal
-      hut
-      python3Minimal
-    ];
-    text = ''
-      set -euo pipefail
-
-      python3 - <<'PY'
-      import json
-      import os
-      import re
-      import subprocess
-      import sys
-      import tempfile
-      import urllib.error
-      import urllib.request
-
-      try:
-          import tomllib
-      except ModuleNotFoundError:
-          import tomli as tomllib
-
-      STATE_URL = "https://averagechris.srht.site/state.json"
-      FLEET_URL = "https://git.sr.ht/~averagechris/averagechris.srht.site/blob/main/fleet.toml"
-      MANIFEST_URL = "https://git.sr.ht/~averagechris/averagechris.srht.site/blob/main/.builds/refresh-pages.yml"
-      REPO_BASE = "https://git.sr.ht/~averagechris"
-      TRIGGER_SOURCE = "thorny-timer"
-
-      semver_tag = re.compile(r"^refs/tags/v([0-9]+)\.([0-9]+)\.([0-9]+)$")
-
-      def fetch_bytes(url):
-          request = urllib.request.Request(url, headers={"User-Agent": "thorny fleet pages refresh"})
-          with urllib.request.urlopen(request, timeout=30) as response:
-              return response.read()
-
-      def fetch_text(url):
-          return fetch_bytes(url).decode("utf-8")
-
-      stale_reasons = []
-      try:
-          state = json.loads(fetch_text(STATE_URL))
-          if not isinstance(state, dict):
-              raise ValueError("state.json top-level value is not an object")
-      except Exception as exc:
-          state = {}
-          stale_reasons.append(f"state.json unavailable or invalid: {exc}")
-
-      fleet = tomllib.loads(fetch_text(FLEET_URL))
-      projects = fleet.get("repos", fleet.get("project", fleet.get("projects", [])))
-      if isinstance(projects, dict):
-          projects = list(projects.values())
-
-      repos = []
-      for project in projects:
-          if not isinstance(project, dict):
-              continue
-          name = project.get("name")
-          repo = project.get("srht_repo") or name
-          if repo:
-              repos.append({
-                  "name": str(name or repo),
-                  "repo": str(repo),
-                  "fallback_repo": str(project.get("pages_subdir") or ""),
-              })
-
-      if not repos:
-          raise RuntimeError("fleet.toml did not contain any srht_repo/name entries")
-
-      def latest_remote_pins(repo):
-          output = subprocess.check_output(
-              ["git", "ls-remote", f"{REPO_BASE}/{repo}"],
-              stderr=subprocess.DEVNULL,
-              text=True,
-              timeout=60,
-          )
-          latest_tag = None
-          latest_version = None
-          main_sha = None
-          for line in output.splitlines():
-              sha, ref = line.split("\t", 1)
-              if ref == "refs/heads/main":
-                  main_sha = sha
-              match = semver_tag.match(ref)
-              if match:
-                  version = tuple(int(part) for part in match.groups())
-                  if latest_version is None or version > latest_version:
-                      latest_version = version
-                      latest_tag = ref.removeprefix("refs/tags/")
-          return {"tag": latest_tag, "main_sha": main_sha}
-
-      for project in repos:
-          repo = project["repo"]
-          try:
-              remote = latest_remote_pins(repo)
-          except Exception as exc:
-              fallback_repo = project["fallback_repo"]
-              if fallback_repo and fallback_repo != repo:
-                  try:
-                      repo = fallback_repo
-                      remote = latest_remote_pins(repo)
-                  except Exception as fallback_exc:
-                      stale_reasons.append(
-                          f"{project['name']}: failed to query {project['repo']!r} ({exc}) "
-                          f"or fallback {fallback_repo!r} ({fallback_exc})"
-                      )
-                      continue
-              else:
-                  stale_reasons.append(f"{project['name']}: failed to query {repo!r}: {exc}")
-                  continue
-          # state.json nests per-project pins under "projects", keyed by
-          # pages_subdir (== name for every repo except slack-rs, whose
-          # srht_repo matches its subdir).
-          projects_state = state.get("projects") if isinstance(state.get("projects"), dict) else {}
-          published = projects_state.get(project["name"], projects_state.get(repo, {}))
-          if published.get("tag") != remote["tag"] or published.get("main_sha") != remote["main_sha"]:
-              stale_reasons.append(
-                  f"{project['name']}: published tag={published.get('tag')!r} main_sha={published.get('main_sha')!r}; "
-                  f"remote tag={remote['tag']!r} main_sha={remote['main_sha']!r}"
-              )
-
-      if not stale_reasons:
-          print("fleet pages up to date")
-          sys.exit(0)
-
-      print("fleet pages stale:")
-      for reason in stale_reasons:
-          print(f"- {reason}")
-
-      manifest = fetch_text(MANIFEST_URL)
-      lines = manifest.splitlines()
-      env_index = next((index for index, line in enumerate(lines) if line == "environment:"), None)
-      if env_index is None:
-          lines.extend(["environment:", f"  TRIGGER_SOURCE: {TRIGGER_SOURCE}"])
-      else:
-          insert_at = env_index + 1
-          while insert_at < len(lines) and (lines[insert_at].startswith("  ") or not lines[insert_at].strip()):
-              insert_at += 1
-          env_lines = lines[env_index + 1 : insert_at]
-          replaced = False
-          for offset, line in enumerate(env_lines, start=env_index + 1):
-              if re.match(r"^  TRIGGER_SOURCE:", line):
-                  lines[offset] = f"  TRIGGER_SOURCE: {TRIGGER_SOURCE}"
-                  replaced = True
-                  break
-          if not replaced:
-              lines.insert(insert_at, f"  TRIGGER_SOURCE: {TRIGGER_SOURCE}")
-      manifest = "\n".join(lines) + "\n"
-
-      if os.environ.get("DRY_RUN"):
-          print("DRY_RUN set; would submit SourceHut build manifest:")
-          print(manifest)
-          sys.exit(0)
-
-      with tempfile.NamedTemporaryFile("w", delete=False) as handle:
-          handle.write(manifest)
-          manifest_path = handle.name
-      try:
-          subprocess.check_call([
-              "hut",
-              "builds",
-              "submit",
-              "--visibility",
-              "unlisted",
-              "--note",
-              "fleet pages refresh (thorny timer)",
-              manifest_path,
-          ])
-      finally:
-          os.unlink(manifest_path)
-      PY
-    '';
-  };
-
-  hutConfig = pkgs.writeText "thorny-hut-config" ''
-    instance "sr.ht" {
-      access-token-cmd ${pkgs.coreutils}/bin/cat ${config.age.secrets.hut-access-token.path}
-    }
-  '';
-
   dotfilesHostBuildCache = pkgs.writeShellApplication {
     name = "dotfiles-host-build-cache";
     runtimeInputs = with pkgs; [
@@ -398,106 +215,6 @@
       exit "$failed"
     '';
   };
-
-  fleetCacheWarmer = pkgs.writeShellApplication {
-    name = "fleet-cache-warmer";
-    runtimeInputs = with pkgs; [
-      cachix
-      coreutils
-      gitMinimal
-      nix
-      util-linux
-    ];
-    text = ''
-      set -euo pipefail
-
-      state_dir="/var/lib/fleet-cache-warmer"
-      lock_file="$state_dir/warm.lock"
-      token_file=${lib.escapeShellArg config.age.secrets.cachix-auth-token.path}
-      cache_name="averagechris-dotfiles"
-      repo_base="https://git.sr.ht/~averagechris"
-
-      mkdir -p "$state_dir"
-
-      exec 9>"$lock_file"
-      if ! flock -n 9; then
-        echo "Another fleet cache warmer run is already active; exiting."
-        exit 0
-      fi
-
-      if [ ! -r "$token_file" ]; then
-        echo "cachix token file missing or unreadable at $token_file; skipping"
-        exit 0
-      fi
-      if [ "$(cat "$token_file")" = "REPLACE_ME" ]; then
-        echo "cachix token not provisioned yet; skipping"
-        exit 0
-      fi
-
-      CACHIX_AUTH_TOKEN="$(cat "$token_file")"
-      export CACHIX_AUTH_TOKEN
-
-      # Build a flake output from the current main of a sourcehut repo and
-      # push its closure to cachix, skipping if that rev was already pushed.
-      warm() {
-        local name="$1" repo="$2" attr="$3"
-        local rev_file="$state_dir/last-pushed-$name"
-        local rev out_paths
-
-        if ! rev=$(git ls-remote "$repo_base/$repo" refs/heads/main | cut -f1) \
-          || [ -z "$rev" ]; then
-          echo "Failed to resolve main rev for $repo" >&2
-          return 1
-        fi
-
-        if [ -f "$rev_file" ] && [ "$(cat "$rev_file")" = "$rev" ]; then
-          echo "$name#$attr already pushed at $rev"
-          return 0
-        fi
-
-        echo "== Warming $name#$attr at $rev =="
-        if ! out_paths=$(nix build \
-          --accept-flake-config \
-          --no-link \
-          --print-out-paths \
-          "git+$repo_base/$repo?ref=main&rev=$rev#$attr"); then
-          echo "Failed to build $name#$attr at $rev" >&2
-          return 1
-        fi
-
-        if ! printf '%s\n' "$out_paths" | cachix push "$cache_name"; then
-          echo "Failed to push $name closure to $cache_name" >&2
-          return 1
-        fi
-
-        printf '%s\n' "$rev" >"$rev_file"
-        echo "Pushed $name#$attr at $rev"
-      }
-
-      failures=()
-
-      # The hourly refresh-pages CI job substitutes this closure instead of
-      # rebuilding the site tooling on builds.sr.ht.
-      warm averagechris.srht.site averagechris.srht.site fleet-ci-closure \
-        || failures+=("averagechris.srht.site")
-
-      fleet_repos=(
-        linear-cli
-        granola-cli
-        starship-jj
-      )
-      for repo in "''${fleet_repos[@]}"; do
-        warm "$repo" "$repo" release-artifact || failures+=("$repo")
-      done
-
-      if [ "''${#failures[@]}" -gt 0 ]; then
-        echo "fleet cache warmer failed for: ''${failures[*]}" >&2
-        exit 1
-      fi
-
-      echo "fleet cache warmer complete"
-    '';
-  };
 in {
   imports = [
     inputs.nixos-modules.nixosModules.common
@@ -588,58 +305,10 @@ in {
 
   services.fwupd.enable = true;
 
-  # The hut token is read by hut's normal user config below when submitting
-  # SourceHut build jobs as chris.
-  age.secrets = {
-    # Cachix auth token for the fleet-cache-warmer service below. Readable
-    # by chris because the warmer runs as chris. Ships as the placeholder
-    # REPLACE_ME until provisioned; the warmer skips itself until then.
-    cachix-auth-token = {
-      file = ../../../secrets/cachix-auth-token.age;
-      owner = "chris";
-      group = "users";
-      mode = "0400";
-    };
-
-    hut-access-token = {
-      file = ../../../secrets/thorny/hut-access-token.age;
-      owner = "chris";
-      group = "users";
-      mode = "0400";
-    };
-  };
-
-  systemd.services.averagechris-site-refresh = {
-    description = "Submit a SourceHut fleet pages refresh build when the published site is stale";
-    after = ["network-online.target"];
-    wants = ["network-online.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      User = "chris";
-      Environment = [
-        "HOME=/home/chris"
-        "XDG_CONFIG_HOME=/home/chris/.config"
-      ];
-      ExecStart = lib.getExe averagechrisSiteRefresh;
-    };
-  };
-
-  systemd.timers.averagechris-site-refresh = {
-    description = "Hourly fleet pages refresh safety-net check";
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnCalendar = "hourly";
-      Persistent = true;
-      RandomizedDelaySec = "5m";
-      Unit = "averagechris-site-refresh.service";
-    };
-  };
-
   systemd.tmpfiles.rules = [
     "d /var/lib/dotfiles-host-build-cache 0755 chris users - -"
     "d /var/lib/dotfiles-host-build-cache/results 0755 chris users - -"
     "d /var/lib/dotfiles-host-build-cache/logs 0755 chris users - -"
-    "d /var/lib/fleet-cache-warmer 0755 chris users - -"
   ];
 
   systemd.services.dotfiles-host-build-cache = {
@@ -666,38 +335,6 @@ in {
       Persistent = true;
       RandomizedDelaySec = "30m";
       Unit = "dotfiles-host-build-cache.service";
-    };
-  };
-
-  systemd.services.fleet-cache-warmer = {
-    description = "Push fleet CI closures from sourcehut main branches to cachix";
-    after = ["network-online.target"];
-    wants = ["network-online.target"];
-    serviceConfig = {
-      Type = "oneshot";
-      User = "chris";
-      Environment = [
-        "HOME=/home/chris"
-        "XDG_CONFIG_HOME=/home/chris/.config"
-      ];
-      WorkingDirectory = "/var/lib/fleet-cache-warmer";
-      ExecStart = lib.getExe fleetCacheWarmer;
-      # Rust release-artifact builds can take a long time on a cold store.
-      TimeoutStartSec = "4h";
-      Nice = 10;
-      IOSchedulingClass = "best-effort";
-      IOSchedulingPriority = 6;
-    };
-  };
-
-  systemd.timers.fleet-cache-warmer = {
-    description = "Hourly fleet CI closure cache warm-up";
-    wantedBy = ["timers.target"];
-    timerConfig = {
-      OnCalendar = "hourly";
-      Persistent = true;
-      RandomizedDelaySec = "10m";
-      Unit = "fleet-cache-warmer.service";
     };
   };
 
@@ -778,11 +415,9 @@ in {
 
     dotfiles.shell.yazi.enable = true;
     programs.opencode.enable = true;
-    xdg.configFile."hut/config".source = hutConfig;
     services.network-manager-applet.enable = true;
     home.packages = [
       pkgs.claude-code
-      pkgs.hut
       (pkgs.callPackage ../../base-lib/packages/chatgpt-desktop.nix {})
     ];
   };
