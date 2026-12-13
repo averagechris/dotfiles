@@ -489,7 +489,7 @@ the underlying checks without replacing automated checks or delivery records.
 External delivery items may link useful artifacts according to project
 conventions, but neither attachments nor one artifact per item are required.
 
-Project maps describe discovery, not delivery tracking. Linear or SourceHut
+Project maps describe discovery, not delivery tracking. Linear or GitHub Issues
 holds organization-visible implementation work, ownership, progress, delivery
 dependencies, change links, and compliance evidence. The relationship is
 many-to-many: agents must not create one tracker issue per map item or copy map
