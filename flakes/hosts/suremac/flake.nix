@@ -98,6 +98,98 @@
             touch "$out"
           '';
 
+      t3-speech-custom-words = let
+        homeConfig = self.darwinConfigurations.suremac.config.home-manager.users.chris;
+        t3Cfg = homeConfig.dotfiles.t3code;
+        publicJson = pkgs.writeText "suremac-public-speech-words.json" (
+          builtins.toJSON (map (entry: {
+              inherit (entry) term aliases;
+            })
+            t3Cfg.speechCustomWords)
+        );
+        mergeScript = "${inputs.hm-modules.outPath}/modules/t3code-merge-speech-words.py";
+      in
+        assert t3Cfg.speechCustomWords != [];
+        assert t3Cfg.speechCustomWordsFiles == [self.darwinConfigurations.suremac.config.age.secrets.t3code-speech-words-work.path];
+          pkgs.runCommand "t3-speech-custom-words" {
+            nativeBuildInputs = [pkgs.python3];
+          } ''
+            python3 - <<'PY'
+            import json, os, pathlib, stat, subprocess, tempfile
+
+            script = "${mergeScript}"
+            public_json = "${publicJson}"
+
+            with tempfile.TemporaryDirectory() as td:
+                td = pathlib.Path(td)
+                target = td / "client-settings.json"
+                secret = td / "secret.json"
+
+                target.write_text(json.dumps({
+                    "fontSizePrompt": 14,
+                    "voiceShortcutMode": "auto",
+                    "speechCustomWords": [{"term": "Stale", "aliases": []}],
+                }), encoding="utf-8")
+
+                secret.write_text(json.dumps([
+                    {"term": "ExampleInternal", "aliases": ["exampel internal", "example  internal"]},
+                    "BareTerm",
+                    # Duplicate of public term (case-insensitive) should be skipped without failing
+                    {"term": "opencode", "aliases": ["ignored alias"]},
+                ]), encoding="utf-8")
+
+                # Dry-run must leave target untouched
+                dry = subprocess.run(
+                    ["python3", script, "--target", str(target), "--public-file", public_json,
+                     "--secret-file", str(secret), "--mode", "0600", "--dry-run"],
+                    capture_output=True, text=True, check=True,
+                )
+                assert "Would update" in dry.stdout
+                assert json.loads(target.read_text())["speechCustomWords"] == [{"term": "Stale", "aliases": []}]
+
+                # Real merge preserves unrelated keys, replaces speechCustomWords, normalizes/dedupes, and sets 0600
+                subprocess.run(
+                    ["python3", script, "--target", str(target), "--public-file", public_json,
+                     "--secret-file", str(secret), "--mode", "0600"],
+                    capture_output=True, text=True, check=True,
+                )
+                assert stat.S_IMODE(target.stat().st_mode) == 0o600
+                merged = json.loads(target.read_text())
+                assert merged["fontSizePrompt"] == 14
+                assert merged["voiceShortcutMode"] == "auto"
+                terms = [e["term"] for e in merged["speechCustomWords"]]
+                assert "Stale" not in terms
+                assert "OpenCode" in terms
+                assert "ExampleInternal" in terms
+                assert "BareTerm" in terms
+                assert terms.count("OpenCode") == 1
+                ex_entry = next(e for e in merged["speechCustomWords"] if e["term"] == "ExampleInternal")
+                assert ex_entry["aliases"] == ["exampel internal", "example internal"]
+
+                # Missing secret file must leave existing client-settings.json untouched
+                before = target.read_text()
+                missing = subprocess.run(
+                    ["python3", script, "--target", str(target), "--public-file", public_json,
+                     "--secret-file", str(td / "missing.json"), "--mode", "0600"],
+                    capture_output=True, text=True, check=True,
+                )
+                assert "leaving" in missing.stderr
+                assert target.read_text() == before
+
+                # Malformed secret JSON must fail non-zero and preserve existing target
+                bad = td / "bad.json"
+                bad.write_text("{not json", encoding="utf-8")
+                failed = subprocess.run(
+                    ["python3", script, "--target", str(target), "--public-file", public_json,
+                     "--secret-file", str(bad), "--mode", "0600"],
+                    capture_output=True, text=True,
+                )
+                assert failed.returncode != 0
+                assert target.read_text() == before
+            PY
+            touch "$out"
+          '';
+
       opencode-jj-skills =
         pkgs.runCommand "opencode-jj-skills" {
           nativeBuildInputs = [

@@ -28,6 +28,11 @@ in {
   "explabs-inference-api-key.age".publicKeys = [suremac-key];
   "opencode-sure-stack-context.age".publicKeys = [suremac-key];
 
+  # T3 Code custom voice transcription dictionary for work-internal jargon
+  # (JSON array of {"term": "...", "aliases": [...]} entries merged into
+  # ~/.t3/userdata/client-settings.json during Home Manager activation).
+  "t3code-speech-words-work.age".publicKeys = [suremac-key];
+
   # Kubeconfig fragment for the Sure EKS clusters reachable directly via AWS SSO
   # (endpoints, CA data, aws eks get-token exec users). Merged into KUBECONFIG
   # after ~/.kube/config, which StrongDM keeps writing for production.

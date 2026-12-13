@@ -49,6 +49,42 @@ defaults (each overridable per host with `lib.mkDefault`):
   (`~/.t3/workflows/`), and macOS APFS copy-on-write `fastWorktreeCheckout`.
 - **Thread details items** (`clientSettings.threadDetailsItems`): shows
   `usage`, `context`, and `tasks` in the thread details panel.
+- **Voice transcription dictionary** (`dotfiles.t3code.speechCustomWords` and
+  `dotfiles.t3code.speechCustomWordsFiles`): merges a baseline public list of
+  Nix/tooling terms with any host-specific runtime JSON files (on `suremac`,
+  the agenix-decrypted `secrets/t3code-speech-words-work.age`) into
+  `~/.t3/userdata/client-settings.json` (`speechCustomWords`) during Home
+  Manager activation. Secret terms are read at activation time and never
+  embedded in the Nix store; when secret files are configured, the merger
+  writes `client-settings.json` atomically with mode `0600`. If a configured
+  secret file is unreadable during bootstrap, activation logs a warning and
+  leaves the existing `client-settings.json` unchanged.
+
+## Custom voice dictionary
+
+T3 Code stores personal voice dictionary entries in
+`~/.t3/userdata/client-settings.json` under `speechCustomWords`. Each entry has
+the shape `{"term": "Agenix", "aliases": ["age nix"]}` (the merger also accepts
+bare strings as shorthand for empty aliases). T3 Code enforces a maximum of
+**100 entries**, **8 aliases per entry**, **50 characters per spelling**, and
+**global case-insensitive uniqueness** across every `term` and `alias`.
+
+- `term` biases speech recognition vocabulary and fuzzy phonetic correction.
+- `aliases` run exact case-insensitive whole-word replacement on every
+  transcript — never use ordinary English words as aliases.
+
+Home Manager owns `speechCustomWords` whenever `dotfiles.t3code.speechCustomWords`
+or `dotfiles.t3code.speechCustomWordsFiles` is non-empty, while preserving all
+other UI-managed keys in `client-settings.json`. To edit `suremac`'s encrypted
+work dictionary, run:
+
+```bash
+./secrets/recreate-secrets.sh t3code-speech-words-work.age
+```
+
+`nix build --no-link ./flakes/hosts/suremac#checks.aarch64-darwin.t3-speech-custom-words`
+exercises the merger script, deduplication, permissions, dry-run, and
+missing-secret safety behavior.
 
 Upstream T3 Code requires OpenCode 2.0.18 or newer for its OpenCode 2
 integration. Authenticate OpenCode on each host before starting threads. Home
