@@ -185,6 +185,8 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     target = pathlib.Path(args.target)
+    if target.is_symlink():
+        target = target.resolve(strict=False)
     mode = int(args.mode, 8) if args.mode is not None else None
 
     collected: list[tuple[pathlib.Path, int, Any]] = []
@@ -253,6 +255,8 @@ def main() -> int:
         settings_obj = updated
 
     if target.exists() and settings_obj.get("speechCustomWords") == merged:
+        if mode is not None and stat.S_IMODE(target.stat().st_mode) != mode:
+            os.chmod(target, mode)
         return 0
 
     settings_obj["speechCustomWords"] = merged

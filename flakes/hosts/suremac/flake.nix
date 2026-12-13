@@ -105,7 +105,7 @@
           nativeBuildInputs = [pkgs.python3];
         } ''
           python3 - <<'PY'
-          import json, pathlib, stat, subprocess, tempfile
+          import json, os, pathlib, stat, subprocess, tempfile
 
           script = "${mergeScript}"
           sentinel = "SENTINEL_PRIVATE_WORD_9481"
@@ -153,6 +153,14 @@
                   capture_output=True, text=True, check=True,
               )
               assert sentinel not in run.stdout and sentinel not in run.stderr
+              assert stat.S_IMODE(target.stat().st_mode) == 0o600
+              # Re-running after a looser UI write repairs permissions even when content is unchanged
+              os.chmod(target, 0o644)
+              subprocess.run(
+                  ["python3", script, "--target", str(target), "--public-file", str(public),
+                   "--secret-file", str(secret), "--mode", "0600"],
+                  capture_output=True, text=True, check=True,
+              )
               assert stat.S_IMODE(target.stat().st_mode) == 0o600
               merged = json.loads(target.read_text())
               assert merged["fontSizePrompt"] == 14
