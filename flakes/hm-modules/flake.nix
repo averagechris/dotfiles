@@ -11,22 +11,23 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
       inputs.systems.follows = "flake-utils/systems";
-      inputs.fleet.follows = "fleet";
+      inputs.fleet.follows = "fleet-cli";
     };
     linear-cli = {
       url = "github:averagechris/linear-cli";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
-      inputs.fleet.follows = "fleet";
+      inputs.fleet.follows = "fleet-cli";
     };
-    fleet = {
-      url = "github:averagechris/averagechris.github.io";
+    fleet-cli = {
+      url = "github:averagechris/fleet";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.follows = "flake-utils";
     };
     rdny = {
       url = "github:averagechris/rdny";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.fleet.follows = "fleet";
+      inputs.fleet.follows = "fleet-cli";
     };
     opencode.follows = "base-lib/opencode";
   };

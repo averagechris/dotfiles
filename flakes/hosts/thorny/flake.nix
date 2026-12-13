@@ -12,7 +12,6 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.home-manager.follows = "home-manager";
       inputs.opencode.follows = "base-lib/opencode";
-      inputs.fleet.follows = "fleet";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     home-manager.follows = "base-lib/home-manager";
@@ -22,10 +21,6 @@
     deploy-rs.follows = "base-lib/deploy-rs";
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
-    fleet = {
-      url = "github:averagechris/averagechris.github.io";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     hyprland = {
       # Match tater's pinned Hyprland so the shared workstation config and
       # portal behavior stay consistent between daily GUI machines.
@@ -58,14 +53,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     memo = {
-      url = "github:averagechris/memo/c7261dbd1db31f9947e2efc16e65cb43ed05389a";
+      url = "github:averagechris/memo/ea6a5fc082be589adb0aa7444577c9dfa4299725";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rdny.follows = "hm-modules/rdny";
     # Maintained ZeroClaw fork: isolated Telegram chats, bounded media processing,
     # Go transcription, Kagi search, Codex images, and scheduling. See zeroclaw.nix.
     zeroclaw = {
-      url = "github:averagechris/zeroclaw/ff0c9b58eaec8e69049da424bdf93f7ae07d2397";
+      url = "github:averagechris/zeroclaw/1b27316bbb20e4910b5c3854307e1004cd1c02ce";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };

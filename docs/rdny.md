@@ -7,8 +7,8 @@ screenshots, record short videos, and attach to manually launched browsers.
 
 ## Package source
 
-Hosts get rdny from the personal rolling GitHub flake input, with locks advanced
-to the v0.3.0 release revision:
+Hosts get rdny from the shared GitHub input. The root and standalone locks
+track the same merged revision:
 
 ```nix
 inputs.rdny.url = "github:averagechris/rdny";

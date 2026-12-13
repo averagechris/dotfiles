@@ -2,8 +2,9 @@
 
 `pkgs.sentry` packages Sentry's new CLI from the npm `sentry` package. The
 derivation lives at `flakes/base-lib/packages/sentry.nix`, uses the bundled
-CommonJS distribution from the npm tarball, and wraps it with `nodejs_22` because
-upstream requires Node.js 22.15 or newer.
+CommonJS distribution from the npm tarball, and wraps it with `nodejs_22`.
+Sentry 4.6 declares Node.js 20 or newer and publishes release notes under
+`cli@<version>` in `getsentry/toolkit`.
 The wrapper sets `SENTRY_CLI_NO_UPDATE_CHECK=1` by default because updates are
 managed by Nix, not by `sentry cli upgrade`.
 
@@ -21,9 +22,9 @@ incident investigation, agents should pair it with the host-specific
 `sure-stack-context` skill, whose private encrypted appendix covers company
 service/ecosystem hints shared with Datadog and Kubernetes workflows.
 
-Credentials are not managed by Nix. Authenticate interactively with the CLI and
-let it store credentials in its restricted local SQLite database under
-`~/.sentry/`:
+Nix does not manage credentials. Sentry stores its local database under
+`$XDG_CONFIG_HOME/sentry/` (default `~/.config/sentry/`) and continues to use
+`~/.sentry/` if `~/.sentry/cli.db` already exists. Authenticate interactively:
 
 ```bash
 sentry auth login
