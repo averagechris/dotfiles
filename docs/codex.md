@@ -270,7 +270,7 @@ Build and review before switching:
 
 ```sh
 nix flake check ./flakes/hm-modules
-nh darwin build -q --no-nom . --hostname suremac
+nh darwin build -q --no-rom . --hostname suremac
 ```
 
 The module is not activated by editing these files. After switching, start a new

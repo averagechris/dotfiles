@@ -974,11 +974,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797199249,
-        "narHash": "sha256-K0fWKMsKbU0MBULNrBdyeOgmz7JeiOJ1L4JowE2oCho=",
+        "lastModified": 1797199868,
+        "narHash": "sha256-naF5x4XWSfvvM87aUBFzmw2260o4MH/4FcPv46aQNpI=",
         "owner": "averagechris",
         "repo": "linear-cli",
-        "rev": "991d48e2f577ebc89a956fb92bdf74cff45b1676",
+        "rev": "2b22b30b4f807d6b6acb789ecf4a26c9e2a17b68",
         "type": "github"
       },
       "original": {

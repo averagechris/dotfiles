@@ -39,8 +39,8 @@ Prefer these entry points; see the relevant docs for task-specific checks.
 jj lint
 nix flake check
 nix flake check ./flakes/hosts/<hostname>
-nh os build -q --no-nom . --hostname <hostname>
-nh darwin build -q --no-nom . --hostname suremac
+nh os build -q --no-rom . --hostname <hostname>
+nh darwin build -q --no-rom . --hostname suremac
 update-flakes --check
 ```
 

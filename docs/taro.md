@@ -47,7 +47,7 @@ git clone https://github.com/averagechris/dotfiles.git ~/projects/dotfiles
 cd ~/projects/dotfiles
 git switch chris/personal-darwin-host # Before PR merge; use main afterward.
 nix run .#setup-darwin-determinate-substituters
-nix run .#darwinConfigurations.taro.pkgs.nh -- darwin build -q --no-nom . --hostname taro
+nix run .#darwinConfigurations.taro.pkgs.nh -- darwin build -q --no-rom . --hostname taro
 nix run .#darwinConfigurations.taro.pkgs.nh -- darwin switch . --hostname taro
 ```
 
