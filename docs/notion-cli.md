@@ -18,10 +18,10 @@ The package installs generated Bash, Fish, and Zsh completions. Home Manager's
 Zsh configuration enables completion loading, so the `ntn` completions are
 available automatically on `suremac` after the Home Manager profile is applied.
 
-The packaged version is currently `0.16.0` from:
+The packaged version is currently `0.23.36` from:
 
 ```text
-https://ntn.dev/releases/v0.16.0/ntn-aarch64-apple-darwin.tar.gz
+https://ntn.dev/releases/v0.23.36/ntn-aarch64-apple-darwin.tar.gz
 ```
 
 ## Usage

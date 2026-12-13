@@ -9,11 +9,11 @@
 in
   stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "sentry";
-    version = "0.38.0";
+    version = "4.6.0";
 
     src = fetchurl {
       url = "https://registry.npmjs.org/sentry/-/sentry-${finalAttrs.version}.tgz";
-      hash = "sha256-2Z+fZdu0PwjB2mju8av7dsAtPrA4zVX75BprYFoNKao=";
+      hash = "sha256-HVc8acajFODGoGcfKsNOQiY7wA5PpMnL/sBb9FPfl4k=";
     };
 
     nativeBuildInputs = [makeWrapper];
@@ -46,7 +46,7 @@ in
     meta = {
       description = "Sentry command-line interface for humans and agents";
       homepage = "https://cli.sentry.dev/";
-      changelog = "https://github.com/getsentry/cli/releases/tag/v${finalAttrs.version}";
+      changelog = "https://github.com/getsentry/toolkit/releases/tag/cli@${finalAttrs.version}";
       license = lib.licenses.fsl11Asl20;
       mainProgram = "sentry";
       platforms = nodejs.meta.platforms;

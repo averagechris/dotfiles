@@ -3,24 +3,24 @@
   lib,
   stdenv,
 }: let
-  version = "1.6.0";
+  version = "3.0.1";
 
   assets = {
     aarch64-darwin = {
       platform = "Darwin_arm64";
-      hash = "sha256-NKd1ZWY3q6o9gQjtWHLve1uD+f9KQLAJQ6xAvw0NbMA=";
+      hash = "sha256-RpSgCA5rGIBb1mFvw0nwRjvs1L6E1sLHsZfp482iSQY=";
     };
     x86_64-darwin = {
       platform = "Darwin_x86_64";
-      hash = "sha256-ES1FOLUwF4BpPMb62wwyJ8xfkfYd5HnVA2WR3L1/AOU=";
+      hash = "sha256-gSUfa/BkE5bJFyzlhsH+Wwx0Jb13PUSjBhzeam06W9o=";
     };
     aarch64-linux = {
       platform = "Linux_arm64";
-      hash = "sha256-JF1Ipq5k8+HWSk24uGrGry7ISVLpEz7QAPGMEBKEq0M=";
+      hash = "sha256-FHTJ1ro79m39T/zD8VXaORd/coQ56FV3vqmKYkNCEnA=";
     };
     x86_64-linux = {
       platform = "Linux_x86_64";
-      hash = "sha256-E978hR6vR69bPsgpup+GA4B8/jXY4PM0ATOZwU0SYWo=";
+      hash = "sha256-gTx+TeyLmTSny7/cMfcgRmD8sw52CQKWFLdGlqUbVU8=";
     };
   };
 

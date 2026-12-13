@@ -7,7 +7,7 @@
   assets = {
     aarch64-darwin = {
       platform = "aarch64-apple-darwin";
-      hash = "sha256-i0gTlN4D7fzEcwijRWdY87P0crAfpvTNt2Mpym5vwPo=";
+      hash = "sha256-y3o2owUegW6aJrCv6JJEB8vN7M21n4fYizpzWz986/w=";
     };
   };
 
@@ -17,7 +17,7 @@
 in
   stdenv.mkDerivation (finalAttrs: {
     pname = "notion-cli";
-    version = "0.16.0";
+    version = "0.23.36";
 
     src = fetchurl {
       url = "https://ntn.dev/releases/v${finalAttrs.version}/ntn-${asset.platform}.tar.gz";

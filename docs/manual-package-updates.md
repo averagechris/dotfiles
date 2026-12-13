@@ -102,11 +102,12 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 ## Maintained fork inputs
 
-The 2026-10-09 fork review updates pin `linear-cli`, `starship-jj`, and
-`zeroclaw` to their merged upstream-review changes. Keep
-these revisions consistent in the root lock and every standalone host or
-shared-module lock that consumes them. ZeroClaw also has an explicit revision
-in `flakes/hosts/thorny/flake.nix`; advance that URL when updating its lock.
+Keep the maintained forks (`linear-cli`, `starship-jj`, `zeroclaw`) and
+other GitHub tools at the same merged revisions in the root
+lock and every standalone host or shared-module lock that consumes them.
+Thorny pins both `memo` and `zeroclaw` by revision in
+`flakes/hosts/thorny/flake.nix`. Advance those URLs before running the updater
+and check that Thorny's `memo` matches the root override.
 Slack is no longer a dotfiles flake input.
 
 ## eMudhra certificate mitigation (2026-10-20)

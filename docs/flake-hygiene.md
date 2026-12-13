@@ -52,13 +52,12 @@ use `nix-systems/default-linux`, also root a shared `systems` input and make eac
 consumer follow it. This keeps standalone host flakes usable while avoiding
 duplicate transitive lock graphs in the root flake.
 
-The shared `fleet` website input is rooted once in the top-level aggregator
-and followed by consumers. It exposes `flake-utils` and a separate `fleet`
-CLI input; add one root `fleet-cli` input and follow its `nixpkgs`,
-`flake-utils`, and `srht` inputs to the shared graph (`fleet-srht` remains a
-root-only lock-dedupe alias for `fleet-cli`'s transitive `srht` input). A child
-flake such as `rdny` exposes `fleet`, so root only its `fleet` input and do not
-invent a direct override.
+The root `fleet` input tracks the website. The website and CLI tools follow
+`fleet-cli` directly for the release library. Standalone hosts get that same
+GitHub input through `hm-modules/fleet-cli`, without importing the website or
+an archived release backend. The aggregator shares `fleet-cli` and `rdny`
+with `hm-modules` so each appears only once in the root lock.
+
 Helix comes from the shared nixpkgs pin. Its Home Manager module selects a
 subset of nixpkgs' locked grammars before the runtime is assembled.
 

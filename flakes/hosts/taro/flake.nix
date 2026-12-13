@@ -11,7 +11,6 @@
       inputs.flake-utils.follows = "flake-utils";
       inputs.home-manager.follows = "home-manager";
       inputs.opencode.follows = "base-lib/opencode";
-      inputs.fleet.follows = "fleet";
     };
     darwin-modules.url = "path:../../darwin-modules";
     darwin.follows = "base-lib/darwin";
@@ -22,10 +21,6 @@
     titlecase.follows = "base-lib/titlecase";
     starship-jj.follows = "hm-modules/starship-jj";
     linear-cli.follows = "hm-modules/linear-cli";
-    fleet = {
-      url = "github:averagechris/averagechris.github.io";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
     t3-code-nix = {
       url = "github:LisaScheers/t3-code-nix";

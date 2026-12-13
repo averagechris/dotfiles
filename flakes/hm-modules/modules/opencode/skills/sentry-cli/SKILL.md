@@ -11,7 +11,8 @@ Use when investigating Sentry with the local `sentry` CLI.
 - The install is Nix-managed; do not run `sentry cli upgrade`.
 - Check auth with `sentry auth status`. If missing, ask the user to run or
   approve `sentry auth login`; never ask for or print API tokens.
-- Do not read or dump `~/.sentry/` credential databases.
+- Do not read or dump credential databases, including those in
+  `$XDG_CONFIG_HOME/sentry/` (default `~/.config/sentry/`) or `~/.sentry/`.
 - Prefer dedicated commands (`org`, `project`, `issue`, `event`, `trace`, etc.)
   before falling back to raw `sentry api` calls.
 - Use `sentry schema ...` to discover API shapes before raw API calls.

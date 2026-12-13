@@ -872,7 +872,7 @@ redacted historical meeting evidence and `live-meeting-feedback` for fresh
 transcript coaching, quiet watching, and debriefs. The live skill includes the
 stop/generate/copy-link/resume workaround; see [Granola](granola.md). The
 host-specific `pup-cli` skill gives agents compact Datadog CLI
-patterns centered on `--read-only`, `--no-agent`, `--jq`, bounded queries, and
+patterns centered on `--read-only`, `--no-envelope`, `--jq`, bounded queries, and
 CSV/JSON output selection. `suremac` also installs `sure-stack-context`, a
 Sure-specific investigation skill that routes between Datadog, Sentry, and
 Kubernetes tools. Its company-specific service/ecosystem appendix is decrypted
