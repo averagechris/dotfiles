@@ -37,8 +37,8 @@ deliberately when host behavior or fleet coverage matters:
   host. Add `--no-write-lock-file` in automation so validation never mutates a
   checkout lock. This catches evaluation and check-definition failures cheaply.
 - Target host builds realize one host closure when you need build confidence:
-  `nh os build -q --no-nom . --hostname <hostname>` for NixOS, or
-  `nh darwin build -q --no-nom . --hostname suremac` for Darwin. These are
+  `nh os build -q --no-rom . --hostname <hostname>` for NixOS, or
+  `nh darwin build -q --no-rom . --hostname suremac` for Darwin. These are
   intentionally narrower than a root fleet check.
 - Explicit full-fleet validation is `nix flake check --accept-flake-config` at
   the root. It evaluates and builds the aggregate fleet checks, which is too
@@ -76,8 +76,8 @@ tracked `*.sh` files reported by jj when available, with Git as the CI checkout
 fallback; it does not invoke `jj lint` directly, but covers the important
 shell-script linting that `jj lint` also runs locally.
 
-For captured/noninteractive logs, use `nh -q --no-nom` commands, such as
-`nh os build -q --no-nom . --hostname tater`, so the `nom` clock/progress
+For captured/noninteractive logs, use `nh -q --no-rom` commands, such as
+`nh os build -q --no-rom . --hostname tater`, so the `rom` clock/progress
 animation and most store-path chatter do not repeat in captured output.
 
 The Darwin host also installs these tools directly in its host configuration.

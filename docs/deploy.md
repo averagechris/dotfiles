@@ -32,7 +32,7 @@ deploy-rs does not support Darwin hosts in this repository. For `suremac`, use
 `nh darwin build` / `nh darwin switch` instead:
 
 ```bash
-nh darwin build -q --no-nom . --hostname suremac
+nh darwin build -q --no-rom . --hostname suremac
 nh darwin switch . --hostname suremac
 ```
 
