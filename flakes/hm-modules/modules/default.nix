@@ -4,7 +4,7 @@
     ./codex
     ./darwin-apps.nix
     ./gui
-    ./gpg.nix
+    ./signing.nix
     ./granola.nix
     ./linear-cli
     ./rdny.nix

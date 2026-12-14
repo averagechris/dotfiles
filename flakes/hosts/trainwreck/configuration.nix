@@ -82,7 +82,7 @@ in {
     # and pulls in file-manager, media, and audio tooling that trainwreck does not
     # need for deploys, Caddy, self-deploy, or bot experimentation.
     dotfiles.shell.enable = false;
-    dotfiles.gpg.enable = false;
+    dotfiles.signing.enable = false;
 
     programs.jujutsu.enable = true;
     dotfiles.jujutsu.workflowAliases.enable = false;

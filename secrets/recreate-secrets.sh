@@ -21,8 +21,6 @@ NC='\033[0m'
 SECRETS=(
   "openrouter-api-key-work.age"
   "openrouter-api-key-personal.age"
-  "gpg-private-key.age"
-  "gpg-key-id.age"
   "granola-token.age"
   "t3code-speech-words-work.age"
   "cachix-auth-token.age"

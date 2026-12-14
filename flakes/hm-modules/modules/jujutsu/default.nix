@@ -374,13 +374,6 @@ in {
         auto-bookmark = dotCfg.prWorkflow.autoBookmark;
         bookmark-template = dotCfg.prWorkflow.bookmarkTemplate;
       };
-      signing = lib.mkIf (!config.dotfiles.gpg.enable) {
-        # When gpg module is not enabled, use the hardcoded signing key
-        # When gpg module is enabled, it manages jj config during activation
-        key = "E026151F78807B8E6012590F623745A83D6C9C02";
-        behavior = "own";
-        backend = "gpg";
-      };
     };
   };
   config.home.packages = lib.mkIf (cfg.enable && dotCfg.workflowAliases.enable) [dotCfg.workflowPackage];

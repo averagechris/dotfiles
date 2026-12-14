@@ -98,13 +98,13 @@ therefore set:
 
 ```nix
 home-manager.users.chris.dotfiles.shell.enable = false;
-home-manager.users.chris.dotfiles.gpg.enable = false;
+home-manager.users.chris.dotfiles.signing.enable = false;
 ```
 
 Keep server-specific tools in `environment.systemPackages`, service packages, or
 small host-local Home Manager package lists instead of re-enabling the full shell
-profile by default. Disable the GPG signing helper on servers that do not have
-the matching agenix key material or do not make signed commits locally.
+profile by default. Disable commit signing on servers that do not make signed commits locally, so
+they do not create an unused signing key.
 
 ## Local generated option documentation
 
