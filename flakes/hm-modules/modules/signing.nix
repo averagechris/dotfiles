@@ -60,13 +60,24 @@ in {
       host=$(${pkgs.coreutils}/bin/uname -n)
       host=''${host%%.*}
       if [[ ! -f ${keyPath} ]]; then
-        mkdir -p ${home}/.ssh
-        chmod 700 ${home}/.ssh
-        ${sshKeygen} -q -t rsa -b 4096 -N "" -C "commit-signing@$host" -f ${keyPath}
+        run mkdir -p ${home}/.ssh
+        run chmod 700 ${home}/.ssh
+        run ${sshKeygen} -q -t rsa -b 4096 -N "" -C "commit-signing@$host" -f ${keyPath}
         echo "New commit signing key. Register it on GitHub:"
         echo "  gh ssh-key add ${keyPath}.pub --type signing --title \"$host commit signing\""
       fi
-      echo "${lib.concatStringsSep "," cfg.emails} $(cat ${keyPath}.pub)" > ${allowedSigners}
+      if [[ -f ${keyPath} && ! -f ${keyPath}.pub ]]; then
+        run sh -c '${sshKeygen} -y -f ${keyPath} > ${keyPath}.pub'
+      fi
+      if [[ -f ${keyPath}.pub ]]; then
+        run sh -c 'echo "${lib.concatStringsSep "," cfg.emails} $(cat ${keyPath}.pub)" > ${allowedSigners}'
+      fi
+
+      # The retired GPG module wrote its key ID to ~/.gitconfig, which git reads
+      # after the Home Manager config and which would override this SSH key.
+      if [[ -f ${home}/.gitconfig ]]; then
+        run ${config.programs.git.package}/bin/git config --file ${home}/.gitconfig --unset-all user.signingkey || true
+      fi
     '';
   };
 }

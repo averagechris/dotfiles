@@ -545,7 +545,6 @@ in {
       enable = true;
       shell_scripts.enable = false;
       pipx.enable = false;
-      gpg.enable = true;
     };
     dotfiles.gui.enable = true;
     dotfiles.wezterm.enable = true;

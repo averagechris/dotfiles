@@ -21,9 +21,5 @@
         ignores = [".DS_Store"];
       };
     }
-
-    (lib.mkIf config.programs.git.enable {
-      home.packages = [pkgs.gnupg];
-    })
   ];
 }

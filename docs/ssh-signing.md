@@ -15,6 +15,9 @@ default):
   key, and signs commits by default.
 - Sets jj to `signing.backend = "ssh"` with the same key and
   `signing.behavior = "own"`.
+- Removes any `user.signingkey` left in `~/.gitconfig` by the old GPG module.
+  Git reads that file after the Home Manager config, so a stale GPG key ID
+  there would break SSH signing.
 - Writes `~/.ssh/allowed_signers` on every activation, trusting this machine's
   key for the emails in `dotfiles.signing.emails`. Git needs this for
   `git verify-tag` (used by `jj tag-push`) and `git log --show-signature`.
@@ -58,5 +61,6 @@ create an unused key. See [nixos.md](nixos.md).
 Until December 2026 the repo shipped one GPG private key to every host through
 agenix. It was replaced because the encrypted key sat in a public repo, was
 encrypted to hosts that never used it, and needed gpg-agent workarounds. The
-old GPG key should be revoked or removed from GitHub once every machine signs
-with SSH.
+old GPG key must be removed from GitHub (and revoked) once every machine signs
+with SSH: the encrypted private key is still in git history, and anyone who
+later obtains one of the old host keys could decrypt it.

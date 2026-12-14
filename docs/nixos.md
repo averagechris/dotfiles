@@ -455,6 +455,6 @@ The dotfiles use `home.stateVersion = "26.05"` across all hosts. Key changes fro
 
 - Yazi wrapper: The shell wrapper function changed from `yy` to `y`. This repository explicitly sets `programs.yazi.shellWrapperName = "yy"` to preserve the old behavior.
 
-- Git signing format: For GPG signing, `programs.git.signing.format` no longer defaults to `"openpgp"`. This repository explicitly sets it for GPG users.
+- Git signing format: `programs.git.signing.format` no longer defaults to `"openpgp"`. This repository sets it explicitly (now `"ssh"`; see `docs/ssh-signing.md`).
 
 - XDG user dirs: `xdg.userDirs.setSessionVariables` now defaults to `false` instead of `true`.

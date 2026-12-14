@@ -49,8 +49,8 @@ jj tag-push v0.2.1 --revision main --no-sign
 ```
 
 Signed tags are annotated tags. The helper verifies newly-created signed tags
-with `git verify-tag` before pushing. If signing fails because GPG or pinentry is
-not ready, fix the GPG environment or rerun with `--no-sign` to create an
+with `git verify-tag` before pushing. If signing fails, check the signing key (see
+[ssh-signing.md](ssh-signing.md)) or rerun with `--no-sign` to create an
 unsigned annotated tag.
 
 The helper shells out to Git with `--git-dir "$(jj git root)"` instead of relying
