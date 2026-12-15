@@ -1,7 +1,4 @@
-{
-  config,
-  ...
-}: {
+{config, ...}: {
   imports = [./chris-minimal.nix];
 
   config.programs.sway = {
