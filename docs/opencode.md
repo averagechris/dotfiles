@@ -14,6 +14,12 @@ checks. All fourteen lock graphs carry the same OpenCode revision.
 This keeps OpenCode close to upstream releases while preserving the normal
 `pkgs.opencode` and Home Manager `programs.opencode.package` integration points.
 
+The Bay worktrees plugin uses the same version of `@opencode/plugin` as the CLI.
+Its npm override keeps `cross-spawn` at 7.1.1 because `@opencode/util` pins
+7.0.6. Remove the override when the runtime resolves a patched version on its
+own. After a lockfile change, refresh `npmDepsHash` in the plugin runtime and
+run the `opencode-bay-worktrees-contract` check.
+
 ## What it configures
 
 - custom primary and sub-agents
