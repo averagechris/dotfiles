@@ -148,9 +148,10 @@ Dismissing or deferring the card takes no action on GitHub. An unanswered
 card leaves later passes free to run.
 
 Keep exclusions in `~/.local/state/t3-review-queue/skip.json` as a local JSON
-array of PR URLs. The queue reads this optional file on each weekday scan. Home Manager leaves it and T3's journal
-alone. The workflow assigns about a third of eligible first reviews an extra
-Astra reviewer. Run `~/.local/state/t3-review-queue/astra-report.py` to read
+array of GitHub PR URLs. Each weekday scan reads this optional file. An
+invalid list stops the scan before any review starts. Home Manager leaves
+the list and T3's journal alone. The workflow assigns about a third of
+eligible first reviews an extra Astra reviewer. Run `~/.local/state/t3-review-queue/astra-report.py` to read
 the trial results from the local journal. Keep its output private.
 
 ### Activation and alerts

@@ -10,7 +10,7 @@ QUERY = """
 SELECT c.result_json, coalesce(r.result_json, a.result_json), a.started_at, a.ended_at
 FROM workflow_runs r
 JOIN workflow_steps c ON c.run_id=r.run_id AND c.name='check-queue'
-LEFT JOIN workflow_steps a ON a.run_id=r.run_id AND a.name='review'
+JOIN workflow_steps a ON a.run_id=r.run_id AND a.name='review'
 WHERE r.workflow='review-queue' AND c.status='completed'
   AND (json_type(r.result_json,'$.trialAssignments')='array' OR instr(c.result_json,'astraDraw')>0)
 ORDER BY r.started_at

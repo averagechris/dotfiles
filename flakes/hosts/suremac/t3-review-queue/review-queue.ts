@@ -35,7 +35,7 @@ interface DecisionCard {
 
 // A missing review request, a draft, or another reviewer's approval doesn't settle Chris's decision.
 const isSettled = async (url: string, askedAt: string) => {
-  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(url)) return false;
+  if (!isPrUrl(url)) return false;
   const query = `query($url: URI!, $login: String!) {
     viewer { login }
     resource(url: $url) { ... on PullRequest {
@@ -81,6 +81,9 @@ const retireSettledCards = Effect.gen(function* () {
 // A PR keeps its draw across pushes, re-requests, retries, and changes in batch order.
 const drawAstra = (url: string) =>
   createHash("sha256").update("astra-v1/" + url.toLowerCase()).digest().readUInt32BE(0) < 2 ** 32 / 3;
+
+const isPrUrl = (url: unknown): url is string =>
+  typeof url === "string" && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(url);
 
 const Hold = Schema.Struct({
   headSha: Schema.String,
@@ -225,7 +228,11 @@ function snapshot(n: Node, capturedAt: string, hold?: typeof Hold.Type): Pr {
 }
 
 async function scan(previous: Tracked) {
-  const skipped = new Set<string>(existsSync(skipFile) ? JSON.parse(readFileSync(skipFile, "utf8")) : []);
+  const exclusions: unknown = existsSync(skipFile) ? JSON.parse(readFileSync(skipFile, "utf8")) : [];
+  if (!Array.isArray(exclusions) || !exclusions.every(isPrUrl)) {
+    throw Error("Expected skip.json to contain an array of GitHub PR URLs");
+  }
+  const skipped = new Set(exclusions);
   const capturedAt = new Date().toISOString();
   const requests = await readPrs();
   const byUrl = new Map(requests.map(pr => [pr.url, pr]));
@@ -365,7 +372,7 @@ ${prLines}
 
 Instructions:
 1. Re-check local weekday in \`America/Chicago\` (Mon–Fri) before any GitHub write (in case a late Friday pass crosses midnight).
-2. Load the \`review-queue\` skill from \`/Users/chris/.agents/skills/review-queue/SKILL.md\` (fallback: \`/Users/chris/.local/state/t3-review-queue/skill/SKILL.md\`) and follow it with these queue-specific overrides. They take priority over the skills' defaults.
+2. Load the \`review-queue\` skill from \`/Users/chris/.agents/skills/review-queue/SKILL.md\` (fallback: \`/Users/chris/.config/opencode/skills/review-queue/SKILL.md\`) and follow it with these queue-specific overrides. They take priority over the skills' defaults.
    - For substantive reviews keep Opus 5.5 medium and Neon high. Add Carbon high for auth, credentials, security, PII, infrastructure, Terraform, CI rollouts, cross-repo changes or unresolved disagreement. Use GPT-6.3 Astra high for state machines, retries, concurrency, migrations, money or data loss and for deep correctness reviews. Use the advisor-council Astra route. Exclude both Sol 6.1 and Sol 6.2 from this panel. Keep the usual trivial and follow-up limits.
    - Private Astra trial. Check prior reviews and classify each PR by normal rules before applying the draw. Exclude drafts, trivial work, PRs skipped at triage and follow-ups. Keep normally required Astra reviews outside the trial and run them once regardless of draw. Only first substantive reviews of ready, open PRs that would otherwise omit Astra are eligible. Keep this classification if a PR closes mid-review. Keep the trial out of GitHub and alerts.
    - Eligible "control" PRs keep the usual panel. For each eligible "add" PR, launch one independent GPT-6.3 Astra high delegate alongside the usual panel. Keep its taskId separate for that PR. Never reroll or retry. If unavailable, record unavailable and proceed.

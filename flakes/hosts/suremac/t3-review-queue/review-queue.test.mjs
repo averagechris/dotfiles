@@ -23,12 +23,13 @@ function pr(number = 1) {
 }
 function setup(...requested) {
   const direct = new Map();
+  const file = { contents: JSON.stringify([url(99)]) };
   const api = async (_, args) => {
     const target = args.find(a => a.startsWith("url="))?.slice(4);
     const data = { viewer: { login: "me" }, search: feed(...requested), resource: direct.get(target) };
     return { stdout: JSON.stringify({ data }) };
   };
-  return { requested, direct, ...makeQueue(createHash, api, () => true, () => JSON.stringify([url(99)]), "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh") };
+  return { requested, direct, file, ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh") };
 }
 const done = (p, outcome = "held") => ({ url: p.url, reviewedHead: p.headSha, outcome, concerns: "retry race" });
 
@@ -153,4 +154,18 @@ test("a hold on a newer commit stays tracked without acknowledging unseen activi
   const saved = q.recordCompleted(next.tracked, next.changed, [newer]);
   assert.equal((await q.scan(saved)).changed.length, 0);
   assert.deepEqual(q.recordCompleted({}, changed, [{ ...newer, outcome: "approved" }]), {});
+});
+
+test("each scan reads the current exclusions and refuses malformed lists", async () => {
+  const p = pr();
+  const q = setup(p);
+  assert.equal((await q.scan({})).changed.length, 1);
+  q.file.contents = JSON.stringify([p.url]);
+  assert.equal((await q.scan({})).changed.length, 0);
+  for (const value of [p.url, null, {}, [123], ["bad URL"]]) {
+    q.file.contents = JSON.stringify(value);
+    await assert.rejects(q.scan({}), /skip.json/);
+  }
+  q.file.contents = "[]";
+  assert.equal((await q.scan({})).changed.length, 1);
 });
