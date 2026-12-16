@@ -492,6 +492,9 @@ in {
       openrouterApiKeyFile = config.age.secrets.openrouter-api-key.path;
       speechCustomWordsFiles = [config.age.secrets.t3code-speech-words-work.path];
     };
+    home.activation.installT3ReviewQueue = inputs.home-manager.lib.hm.dag.entryAfter ["linkGeneration"] ''
+      run /bin/sh ${./t3-review-queue}/install.sh
+    '';
     programs.t3code.userSettings = {
       # The mutable settings merge preserves omitted fields. Clear the
       # external URL so T3 launches the wrapped OpenCode binary, while keeping
