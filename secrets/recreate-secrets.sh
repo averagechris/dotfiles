@@ -5,6 +5,10 @@
 #   ./recreate-secrets.sh           # Interactive fzf selection
 #   ./recreate-secrets.sh --all     # Edit all secrets sequentially
 #   ./recreate-secrets.sh <secret>  # Edit a specific secret
+#
+# Set AGENIX_IDENTITY to decrypt with a specific identity instead of agenix's
+# default SSH keys, for example a post-quantum key (see docs/agenix.md):
+#   AGENIX_IDENTITY=~/.config/age/suremac-pq.key ./recreate-secrets.sh <secret>
 
 set -euo pipefail
 
@@ -27,6 +31,11 @@ SECRETS=(
   "thorny/zeroclaw-env.age"
 )
 
+AGENIX_ARGS=()
+if [[ -n "${AGENIX_IDENTITY:-}" ]]; then
+    AGENIX_ARGS=(-i "$AGENIX_IDENTITY")
+fi
+
 log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
@@ -35,7 +44,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 try_decrypt() {
     local secret="$1"
     if [[ -f "$secret" ]]; then
-        agenix -d "$secret" 2>/dev/null || true
+        agenix -d "$secret" ${AGENIX_ARGS[@]+"${AGENIX_ARGS[@]}"} 2>/dev/null || true
     fi
 }
 
@@ -95,7 +104,13 @@ cp "$tmpfile" "\$1"
 EOF
     chmod +x "$editor_script"
 
-    EDITOR="$editor_script" agenix -e "$secret"
+    # main() calls this function in an && || list, which disables set -e, so
+    # check the result: agenix fails when no identity can decrypt the file.
+    if ! EDITOR="$editor_script" agenix -e "$secret" ${AGENIX_ARGS[@]+"${AGENIX_ARGS[@]}"}; then
+        rm -f "$editor_script" "$tmpfile"
+        log_error "agenix could not save $secret; it is unchanged. Set AGENIX_IDENTITY if it uses a post-quantum recipient."
+        return 1
+    fi
     rm -f "$editor_script" "$tmpfile"
     
     echo -e "${GREEN}✓${NC} Saved $secret"

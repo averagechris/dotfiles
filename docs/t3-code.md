@@ -81,8 +81,12 @@ a host to keep the dictionary UI-owned there. To edit `suremac`'s encrypted
 work dictionary, run:
 
 ```bash
-./secrets/recreate-secrets.sh t3code-speech-words-work.age
+AGENIX_IDENTITY=~/.config/age/suremac-pq.key \
+  ./secrets/recreate-secrets.sh t3code-speech-words-work.age
 ```
+
+This secret uses suremac's post-quantum identity, so the script needs
+`AGENIX_IDENTITY`; see [agenix](agenix.md#edit-a-post-quantum-secret).
 
 `nix build --no-link ./flakes/hosts/suremac#checks.aarch64-darwin.t3-speech-custom-words`
 exercises the merger script, deduplication, permissions, dry-run, and
