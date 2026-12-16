@@ -3,7 +3,7 @@ buildNpmPackage {
   pname = "dotfiles-opencode-plugin-runtime";
   version = "2.0.26";
   src = ./.;
-  npmDepsHash = "sha256-e9lzSe7mP4lrINm16gNGQY9jk789bSBeC7tXhEUb9LU=";
+  npmDepsHash = "sha256-AfhChG4Kqmc662u1sCTb55jZR1ubzr2ieblFaubAUU8=";
   dontNpmBuild = true;
   installPhase = ''
     runHook preInstall
