@@ -251,9 +251,8 @@ in {
       enable = true;
       shell_scripts.enable = false;
       pipx.enable = false;
-      gpg.enable = false;
     };
-    dotfiles.gpg.enable = false;
+    dotfiles.signing.enable = false;
     dotfiles.gui.enable = true;
     programs.signal.enable = false;
     dotfiles.gui.terminal = {

@@ -54,7 +54,7 @@
   home-manager.users.chris = {...}: {
     home.stateVersion = "26.05";
     dotfiles.shell.enable = false;
-    dotfiles.gpg.enable = false;
+    dotfiles.signing.enable = false;
   };
 
   time.timeZone = "UTC";

@@ -5522,7 +5522,7 @@ impl ResolvedTagSigning {
         if self.sign {
             match self.key.as_deref() {
                 Some(key) => format!("yes ({}, key {key})", self.source),
-                None => format!("yes ({}, default GPG key)", self.source),
+                None => format!("yes ({}, default key)", self.source),
             }
         } else {
             format!("no ({})", self.source)
@@ -5572,9 +5572,9 @@ fn jj_tag_signing_key() -> Result<Option<String>> {
     git_config_string("user.signingkey")
 }
 
-fn jj_gpg_signing_enabled() -> Result<bool> {
+fn jj_signing_enabled() -> Result<bool> {
     let backend = jj_config_string("signing.backend")?;
-    if backend.as_deref() != Some("gpg") {
+    if !matches!(backend.as_deref(), Some("gpg" | "ssh")) {
         return Ok(false);
     }
 
@@ -5598,15 +5598,15 @@ fn resolve_tag_signing(requested: TagSigning) -> Result<ResolvedTagSigning> {
             key,
             source: "--sign",
         }),
-        TagSigning::Auto if jj_gpg_signing_enabled()? => Ok(ResolvedTagSigning {
+        TagSigning::Auto if jj_signing_enabled()? => Ok(ResolvedTagSigning {
             sign: true,
             key,
-            source: "jj signing.backend=gpg",
+            source: "jj signing.backend",
         }),
         TagSigning::Auto => Ok(ResolvedTagSigning {
             sign: false,
             key: None,
-            source: "jj gpg signing not configured",
+            source: "jj signing not configured",
         }),
     }
 }
@@ -5768,18 +5768,13 @@ fn create_annotated_git_tag(
     } else if signing.sign {
         let stderr = String::from_utf8_lossy(&output.stderr);
         bail!(
-            "failed to create signed tag {tag}{}\n\n{}\n\nChecks:\n  gpg --list-secret-keys{}\n  echo test | gpg --clearsign\n  gpg-agent-recover\n\nOr explicitly create an unsigned annotated tag:\n  jj tag-push {tag} --revision {target_id} --no-sign",
+            "failed to create signed tag {tag}{}\n\n{}\n\nCheck that the signing key exists and that git can sign:\n  git config --get gpg.format\n  git config --get user.signingkey\n\nOr explicitly create an unsigned annotated tag:\n  jj tag-push {tag} --revision {target_id} --no-sign",
             signing
                 .key
                 .as_deref()
-                .map(|key| format!(" with GPG key {key}"))
+                .map(|key| format!(" with key {key}"))
                 .unwrap_or_default(),
             stderr.trim(),
-            signing
-                .key
-                .as_deref()
-                .map(|key| format!(" {key}"))
-                .unwrap_or_default()
         )
     } else {
         bail!("git tag -a {tag} failed with status {status}")
@@ -5967,13 +5962,13 @@ fn is_release_bookmark(bookmark: &str) -> bool {
 
 fn print_ship_usage() {
     eprintln!(
-        "Usage:\n  jj ship [-b|--bookmark <bookmark>] [--remote <remote>] [--tag <tag>] [--sign|--no-sign] [-- <jj git push args...>]\n\nRuns jj lint, then ships the parent of the working copy. Refuses empty targets and will not fall back to integration bookmarks unless you choose one explicitly with --bookmark. With --tag, creates an annotated Git tag for the exact shipped commit and publishes that tag to the remote. Tags are signed by default when jj GPG signing is configured; use --no-sign for an unsigned annotated tag."
+        "Usage:\n  jj ship [-b|--bookmark <bookmark>] [--remote <remote>] [--tag <tag>] [--sign|--no-sign] [-- <jj git push args...>]\n\nRuns jj lint, then ships the parent of the working copy. Refuses empty targets and will not fall back to integration bookmarks unless you choose one explicitly with --bookmark. With --tag, creates an annotated Git tag for the exact shipped commit and publishes that tag to the remote. Tags are signed by default when jj signing is configured; use --no-sign for an unsigned annotated tag."
     );
 }
 
 fn print_tag_push_usage() {
     eprintln!(
-        "Usage:\n  jj tag-push <tag> [--revision <rev>] [--remote <remote>] [-m|--message <message>] [--sign|--no-sign] [--allow-dirty] [--allow-move] [--allow-non-semver] [--dry-run] [--json]\n\nCreates or reuses an annotated Git tag in the jj-backed Git store, imports it into jj, pushes the exact refs/tags/<tag> ref, and verifies that the remote tag is annotated and peels to the requested commit. Tags are signed by default when jj GPG signing is configured; use --no-sign for an unsigned annotated tag. If --revision is omitted with a clean working copy, @- is used. Tags must look like vX.Y.Z unless --allow-non-semver is passed."
+        "Usage:\n  jj tag-push <tag> [--revision <rev>] [--remote <remote>] [-m|--message <message>] [--sign|--no-sign] [--allow-dirty] [--allow-move] [--allow-non-semver] [--dry-run] [--json]\n\nCreates or reuses an annotated Git tag in the jj-backed Git store, imports it into jj, pushes the exact refs/tags/<tag> ref, and verifies that the remote tag is annotated and peels to the requested commit. Tags are signed by default when jj signing is configured; use --no-sign for an unsigned annotated tag. If --revision is omitted with a clean working copy, @- is used. Tags must look like vX.Y.Z unless --allow-non-semver is passed."
     );
 }
 

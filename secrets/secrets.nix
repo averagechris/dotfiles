@@ -15,8 +15,6 @@ let
   all-keys = systems-keys ++ trainwreck-keys ++ [suremac-key tater-key];
 in {
   # Shared secrets (accessible from all machines)
-  "gpg-private-key.age".publicKeys = all-keys;
-  "gpg-key-id.age".publicKeys = all-keys;
 
   # OpenRouter API keys, split by account scope. The work key is readable
   # only by suremac; the personal key covers every other machine.

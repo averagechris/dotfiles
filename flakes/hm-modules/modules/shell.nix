@@ -35,7 +35,6 @@ in
       yazi.enable = mkEnableOption "Yazi is a terminal file manager with vim-like keybindings and customized for Colemak keyboard layout.";
 
       # default enabled
-      gpg.enable = mkEnableOption "right now this only sets up the GPG_TTY env variable, but in the future it might do more.";
       shell_scripts.enable = mkDefaultEnabledOption "enable the various shell scripts i've written.";
 
       # config values with good minimal defaults
@@ -161,9 +160,6 @@ in
           EDITOR = cfg.env.editor;
           GIT_EDITOR = cfg.env.editor;
         }
-        (mkIf cfg.gpg.enable {
-          GPG_TTY = "$(tty)";
-        })
       ];
 
       home.packages = with pkgs;

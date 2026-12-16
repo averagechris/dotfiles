@@ -13,9 +13,7 @@
         # non-minimal Git feature.
         package = lib.mkDefault pkgs.gitMinimal;
 
-        # Note: The gpg module (flakes/hm-modules/modules/gpg.nix) manages git config
-        # including signing.key when dotfiles.gpg.enable = true. It imports the GPG key
-        # from agenix and configures signing during activation.
+        # Commit signing lives in flakes/hm-modules/modules/signing.nix.
         settings = {
           pull.rebase = true;
           init.defaultBranch = "main";
@@ -23,9 +21,5 @@
         ignores = [".DS_Store"];
       };
     }
-
-    (lib.mkIf config.programs.git.enable {
-      home.packages = [pkgs.gnupg];
-    })
   ];
 }

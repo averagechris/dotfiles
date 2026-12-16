@@ -191,18 +191,6 @@ in {
       mode = "0400";
     };
 
-    gpg-private-key = {
-      file = ../../../secrets/gpg-private-key.age;
-      owner = "chris";
-      mode = "0400";
-    };
-
-    gpg-key-id = {
-      file = ../../../secrets/gpg-key-id.age;
-      owner = "chris";
-      mode = "0400";
-    };
-
     granola-token = {
       file = ../../../secrets/granola-token.age;
       owner = "chris";
@@ -560,7 +548,6 @@ in {
       enable = true;
       shell_scripts.enable = false;
       pipx.enable = false;
-      gpg.enable = true;
     };
     dotfiles.gui.enable = true;
     dotfiles.wezterm.enable = true;
@@ -966,7 +953,6 @@ in {
   };
 
   fonts.packages = [pkgs.nerd-fonts.droid-sans-mono];
-  programs.gnupg.agent.enable = true;
 
   # NOTE: nix-darwin only runs its fixed set of activation fragments
   # (preActivation, extraActivation, postActivation, ...); arbitrary names are

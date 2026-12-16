@@ -34,7 +34,7 @@
 - [opencode patch lifecycle](/docs/opencode-patches.md) - Local upstream patches, validation, rationale, and removal criteria
 - [pup](/docs/pup.md) - Datadog Pup CLI package, suremac Home Manager installation, OpenCode tool exposure, and update notes
 - [rdny](/docs/rdny.md) - rdny browser automation CLI package input, Home Manager module, host config, and OpenCode skill
-- [gpg-signing](/docs/gpg-signing.md) - GPG signing setup for git and jj commits with agenix
+- [ssh-signing](/docs/ssh-signing.md) - Per-machine SSH commit and tag signing for git and jj
 - [graphical NixOS VM test](/docs/graphical-vm-test.md) - Apple Silicon graphical Hyprland/ReGreet VM smoke test and interactive driver workflow
 - [flake hygiene](/docs/flake-hygiene.md) - Top-level flake input following, lock de-duplication, and Darwin closure-size checks
 - [GitHub input migration](project-maps/github-input-migration/map.md) - Discovery map for replacing the remaining SourceHut flake inputs with pinned GitHub sources
@@ -57,7 +57,6 @@
 
 See [docs/troubleshooting/](/docs/troubleshooting/) for common issues and solutions, including:
 
-- [GPG agent lock / keyboxd timeout](/docs/troubleshooting/gpg-agent-lock.md)
 - [Home Manager activation timeout](/docs/troubleshooting/home-manager-activation-timeout.md)
 - [Home Manager App Management permission fails on macOS](/docs/troubleshooting/home-manager-app-management.md)
 - [Home Manager package path collisions](/docs/troubleshooting/home-manager-package-collisions.md)

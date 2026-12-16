@@ -121,18 +121,6 @@ in {
     group = "users";
     mode = "0400";
   };
-  age.secrets.gpg-private-key = {
-    file = ../../../secrets/gpg-private-key.age;
-    owner = "chris";
-    group = "users";
-    mode = "0400";
-  };
-  age.secrets.gpg-key-id = {
-    file = ../../../secrets/gpg-key-id.age;
-    owner = "chris";
-    group = "users";
-    mode = "0400";
-  };
 
   networking.hostName = "tater";
 
@@ -887,9 +875,6 @@ in {
       taterDesktopDoctor
       thornyStatus
     ];
-
-    # GPG configuration with automatic key import
-    dotfiles.gpg.enable = true;
 
     services.network-manager-applet.enable = true;
   };

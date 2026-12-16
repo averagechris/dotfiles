@@ -19,7 +19,6 @@ This module provides the shell environment, including terminal tools, CLI utilit
 | `enable` | bool | `true` | Enable the shell configuration |
 | `python.enable` | bool | `false` | Install Python interpreter with optional packages |
 | `yazi.enable` | bool | `false` | Enable Yazi terminal file manager |
-| `gpg.enable` | bool | `true` | Set up GPG_TTY environment variable |
 | `shell_scripts.enable` | bool | `true` | Enable custom shell scripts |
 | `env.editor` | enum | `"hx"` or `"nvim"` | Default editor (hx if Helix enabled, else nvim) |
 | `commands.copy` | string | Platform-dependent | Command for clipboard copy |
@@ -66,4 +65,3 @@ When enabled, the module installs:
 
 - `EDITOR`: Set to configured editor (hx or nvim)
 - `GIT_EDITOR`: Set to configured editor
-- `GPG_TTY`: Set to current TTY (if gpg.enable = true)
