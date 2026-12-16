@@ -133,7 +133,7 @@
   in
     assert lib.assertMsg
     (lib.hasPrefix runtime.version (lib.getVersion opencodeWithOptimizedNodeModules))
-    "Update the locked @opencode/plugin runtime with the pinned OpenCode V2 package"; runtime;
+    "Update the locked @opencode/schema runtime with the pinned OpenCode V2 package"; runtime;
   bundledBayWorktreesPlugin =
     pkgs.runCommand "dotfiles-bay-worktrees-bundled.js" {
       nativeBuildInputs = [pkgs.esbuild];

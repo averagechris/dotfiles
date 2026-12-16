@@ -14,11 +14,11 @@ checks. All fourteen lock graphs carry the same OpenCode revision.
 This keeps OpenCode close to upstream releases while preserving the normal
 `pkgs.opencode` and Home Manager `programs.opencode.package` integration points.
 
-The Bay worktrees plugin uses the same version of `@opencode/plugin` as the CLI.
-Its npm override keeps `cross-spawn` at 7.1.1 because `@opencode/util` pins
-7.0.6. Remove the override when the runtime resolves a patched version on its
-own. After a lockfile change, refresh `npmDepsHash` in the plugin runtime and
-run the `opencode-bay-worktrees-contract` check.
+The Bay worktrees plugin imports `Worktree` from `@opencode/schema/worktree`,
+the same export provided by `@opencode/plugin`. Using the schema directly
+keeps package installation dependencies out of the bundle's npm lockfile.
+Match the schema version to the pinned CLI. After a lockfile change, refresh
+`npmDepsHash` and run the `opencode-bay-worktrees-contract` check.
 
 ## What it configures
 
@@ -389,7 +389,7 @@ at `stdenv.cc.cc.lib`. This lets OpenCode's native file-watcher binding find
 startup failures while loading project or global files, including custom tools.
 
 When the Bay worktree strategy is enabled, Nix bundles its locked
-`@opencode/plugin` V2 dependency into the generated plugin artifact. Home
+`@opencode/schema` V2 dependency into the generated plugin artifact. Home
 Manager owns only the file under `~/.config/opencode/plugins`; OpenCode retains
 ownership of config-root package metadata and dependencies. Loading the plugin
 therefore requires neither a package-manager install nor network access.

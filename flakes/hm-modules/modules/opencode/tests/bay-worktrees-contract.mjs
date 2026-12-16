@@ -28,7 +28,7 @@ let text = await readFile(source, "utf8")
 text = text.replaceAll("@bay@", fakeBay)
 await writeFile(rendered, text)
 const plugin = (await import(pathToFileURL(rendered))).default
-const { Worktree } = await import(pathToFileURL(path.join(config, "node_modules", "@opencode", "plugin", "dist", "promise", "index.js")))
+const { Worktree } = await import(pathToFileURL(path.join(config, "node_modules", "@opencode", "schema", "dist", "worktree.js")))
 
 async function setup(location) {
   let definition

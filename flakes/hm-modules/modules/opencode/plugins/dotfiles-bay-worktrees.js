@@ -1,5 +1,5 @@
 // Native OpenCode V2 worktree strategy backed by Bay. @bay@ is substituted by Nix.
-import { Worktree } from "@opencode/plugin"
+import { Worktree } from "@opencode/schema/worktree"
 import { spawn } from "node:child_process"
 import path from "node:path"
 
