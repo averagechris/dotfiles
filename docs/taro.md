@@ -91,6 +91,10 @@ The aliases use `taro.local` and `suremac.local`, so both Macs must be on the sa
 LAN. See [Mac-to-Mac key enrollment](lan-ssh.md#mac-to-mac-access) for public keys,
 first-connection verification, and the required suremac activation.
 
+Taro also enables `dotfiles.pqSshKex`, which prefers hybrid post-quantum key
+exchange for outgoing SSH. See
+[Post-quantum SSH key exchange](suremac.md#post-quantum-ssh-key-exchange).
+
 ## Join the personal tailnet
 
 1. Install and open the standalone Tailscale app from the download list.

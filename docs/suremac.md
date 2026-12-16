@@ -180,6 +180,32 @@ HIToolbox and keyboard-layout cache changes may require logging out and back in,
 or waiting for/restarting `cfprefsd`, before every UI surface notices the new
 layout. The module does not kill `cfprefsd` during activation.
 
+## Post-quantum SSH key exchange
+
+`dotfiles.pqSshKex` (a shared module in `flakes/darwin-modules/`, also enabled on
+[taro](taro.md)) writes `/etc/ssh/ssh_config.d/050-pq-kex.conf`:
+
+```text
+KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
+```
+
+The `^` prepends these hybrid post-quantum algorithms to the client's default
+list. The file is named `050-` so it sorts before Apple's `100-macos.conf` (which
+includes `/etc/ssh/crypto.conf`). `programs.ssh.extraConfig` writes
+`100-nix-darwin.conf`, which sorts too late, so the module does not use it.
+
+Servers without post-quantum support still connect on the remaining defaults.
+`curve25519-sha256` now comes ahead of Apple's `ecdh-sha2-nistp256`. The drop-in
+loads before any `Host` block, so put per-host overrides in `~/.ssh/config`, not
+in `programs.ssh.extraConfig`.
+
+Both algorithm names need OpenSSH 9.9 or newer (macOS 15.4+). After activation,
+check the effective list:
+
+```bash
+ssh -G github.com | grep kexalgorithms
+```
+
 ## Terminal hotkey
 
 `suremac` explicitly enables the Home Manager WezTerm module with
