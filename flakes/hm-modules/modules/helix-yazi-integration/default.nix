@@ -16,7 +16,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.dotfiles.helix-yazi-integration;
 
   # Generate TOML from Nix attrset

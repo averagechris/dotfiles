@@ -69,11 +69,14 @@ evaluation, and credential-free runtime checks assert this policy.
 ## Local repository references on suremac
 
 `suremac` configures OpenCode V2 references for three checkout indexes and a
-small set of frequently useful Surecraft repositories. The index aliases are
+small set of frequently used Sure repositories. The index aliases are
 `sure-workspace` for `~/sureapp`, `personal-projects` for `~/projects`, and
 `oss-contrib` for `~/contrib`. Their descriptions direct agents to canonical
 direct-child checkouts; managed task clones under `~/sureapp/ws` and
 `~/projects/ws` are not canonical sources.
+
+The `infra` alias points to `~/sureapp/infra`. Start in `live/` for Terraform
+stacks, `root.hcl` for S3 state, and `.github/workflows/` for plans and applies.
 
 The focused Surecraft references cover `surecraft-core`,
 `product-configuration`, `rating-calculator`, `orchestrasure`,

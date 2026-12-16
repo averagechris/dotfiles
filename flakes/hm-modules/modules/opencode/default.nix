@@ -45,22 +45,23 @@
   };
   agentArgs = {
     inherit runtimeNote;
-    extraDelegates = lib.concatMap (suffix:
-      map (role: "${role}-${suffix}") (builtins.attrNames explabsRoleEfforts ++ ["explore"]))
-    (builtins.attrNames cfg.explabsSubagentModels);
+    extraDelegates =
+      lib.concatMap (suffix:
+        map (role: "${role}-${suffix}") (builtins.attrNames explabsRoleEfforts ++ ["explore"]))
+      (builtins.attrNames cfg.explabsSubagentModels);
     agentSelectionPolicy = builtins.readFile ./agent-selection-policy.md;
     agentSelectionTable = builtins.readFile ./agent-selection-table.md;
   };
   agents = import ./primary-agents.nix agentArgs;
   explabsAgents = lib.mergeAttrsList (lib.mapAttrsToList (suffix: model: let
-    variants = import ./primary-agents.nix (agentArgs
-      // {
-        models = lib.mapAttrs (_: effort: "explabs/${model}#${effort}") explabsRoleEfforts;
-        descriptionPrefix = "Use only when requested. Experiential Labs ${model}. ";
-      });
-  in
-    lib.mapAttrs' (role: _: lib.nameValuePair "${role}-${suffix}" variants.${role}) explabsRoleEfforts)
-  cfg.explabsSubagentModels);
+      variants = import ./primary-agents.nix (agentArgs
+        // {
+          models = lib.mapAttrs (_: effort: "explabs/${model}#${effort}") explabsRoleEfforts;
+          descriptionPrefix = "Use only when requested. Experiential Labs ${model}. ";
+        });
+    in
+      lib.mapAttrs' (role: _: lib.nameValuePair "${role}-${suffix}" variants.${role}) explabsRoleEfforts)
+    cfg.explabsSubagentModels);
   # V2's fixed-output derivation still copies every node_modules tree after the
   # build. Remove this override when upstream installs directly into $out or an
   # output-equivalence check proves its replacement preserves the same tree.

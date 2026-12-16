@@ -8,7 +8,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   inherit (pkgs.stdenv.hostPlatform) isLinux;
   cfg = config.dotfiles.yazi;
 in {

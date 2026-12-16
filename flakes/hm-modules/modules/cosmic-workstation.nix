@@ -16,7 +16,8 @@
   lib,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.dotfiles.cosmic-workstation;
 in {
   options.dotfiles.cosmic-workstation = {

@@ -111,11 +111,12 @@
       }
     ];
   };
-  renderedSkills = lib.mapAttrs' (path: file: let
-    name = lib.removePrefix ".agents/skills/" path;
-  in
-    lib.nameValuePair name file.source)
-  (lib.filterAttrs (path: _: lib.hasPrefix ".agents/skills/" path) config.config.home.file);
+  renderedSkills =
+    lib.mapAttrs' (path: file: let
+      name = lib.removePrefix ".agents/skills/" path;
+    in
+      lib.nameValuePair name file.source)
+    (lib.filterAttrs (path: _: lib.hasPrefix ".agents/skills/" path) config.config.home.file);
   valid = lib.all (assertion: assertion.assertion) config.config.assertions;
 in
   assert valid; {

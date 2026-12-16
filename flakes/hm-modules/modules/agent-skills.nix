@@ -72,23 +72,26 @@
     '';
   renderedSkills = lib.mapAttrs renderSkill enabledSkills;
   forTarget = target: lib.filterAttrs (_: skill: builtins.elem target skill.targets) enabledSkills;
-  skillFiles = lib.mapAttrs' (name: skill:
-    lib.nameValuePair "opencode/skills/${name}" {
-      source = renderedSkills.${name};
-      recursive = true;
-    })
-  (forTarget "opencode");
-  codexSkillFiles = lib.mapAttrs' (name: skill:
-    lib.nameValuePair ".agents/skills/${name}" {
-      source = renderedSkills.${name};
-      recursive = false;
-    })
-  (forTarget "codex");
-  claudeSkillFiles = lib.mapAttrs' (name: _:
-    lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" {
-      source = renderedSkills.${name};
-    })
-  (forTarget "claude-code");
+  skillFiles =
+    lib.mapAttrs' (name: skill:
+      lib.nameValuePair "opencode/skills/${name}" {
+        source = renderedSkills.${name};
+        recursive = true;
+      })
+    (forTarget "opencode");
+  codexSkillFiles =
+    lib.mapAttrs' (name: skill:
+      lib.nameValuePair ".agents/skills/${name}" {
+        source = renderedSkills.${name};
+        recursive = false;
+      })
+    (forTarget "codex");
+  claudeSkillFiles =
+    lib.mapAttrs' (name: _:
+      lib.nameValuePair "${config.programs.claude-code.configDir}/skills/${name}" {
+        source = renderedSkills.${name};
+      })
+    (forTarget "claude-code");
   anyClientEnabled = config.programs.opencode.enable || config.programs.codex.enable || config.programs.claude-code.enable;
   bundleAssertions = lib.concatMap (bundleName: let
     bundle = bundles.${bundleName};

@@ -14,7 +14,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   inherit (lib) mkIf mkMerge mkOption mkEnableOption types;
   cfg = config.dotfiles.helix-terminal-tools;
 

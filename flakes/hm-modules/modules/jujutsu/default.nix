@@ -227,94 +227,98 @@ in {
           tug = ["bookmark" "move" "--from" "heads(::@- & bookmarks())" "--to" "@-"];
 
           # change (edit) to a bookmark
-          ch = with pkgs; let
-            script = writeShellApplication {
-              name = "jj-ch";
-              runtimeInputs = [jujutsu fzf coreutils];
-              text = ''
-                set -euo pipefail
+          ch =
+            with pkgs;
+            let
+              script = writeShellApplication {
+                name = "jj-ch";
+                runtimeInputs = [jujutsu fzf coreutils];
+                text = ''
+                  set -euo pipefail
 
-                # Count local bookmarks
-                count="$(jj bookmark list -T 'self.name() ++ "\n"' | wc -l)"
+                  # Count local bookmarks
+                  count="$(jj bookmark list -T 'self.name() ++ "\n"' | wc -l)"
 
-                if [ "''${count}" = "1" ]; then
-                  # Get the only bookmark name
-                  only="$(jj bookmark list -T 'self.name()')"
+                  if [ "''${count}" = "1" ]; then
+                    # Get the only bookmark name
+                    only="$(jj bookmark list -T 'self.name()')"
 
-                  # If current change (@) is a descendant of that bookmark, do nothing
-                  if jj log --no-graph -r "descendants(bookmarks(\"''${only}\")) & @" -n 1 | grep -q .; then
-                    # No-op
-                    exit 0
+                    # If current change (@) is a descendant of that bookmark, do nothing
+                    if jj log --no-graph -r "descendants(bookmarks(\"''${only}\")) & @" -n 1 | grep -q .; then
+                      # No-op
+                      exit 0
+                    fi
+                    # else fall through to create a child on that bookmark
                   fi
-                  # else fall through to create a child on that bookmark
-                fi
 
-                # Fuzzy-pick a bookmark (shows name, short id, first-line desc)
-                sel="$(
-                  jj bookmark list \
-                    -T 'self.name() ++ "\t" ++ coalesce(self.normal_target().commit_id().short(), "") ++ "\t" ++ coalesce(self.normal_target().description().first_line(), "") ++ "\n"' \
-                    | fzf --query "''${1:-}" --exit-0 --select-1
-                )" || exit 0
+                  # Fuzzy-pick a bookmark (shows name, short id, first-line desc)
+                  sel="$(
+                    jj bookmark list \
+                      -T 'self.name() ++ "\t" ++ coalesce(self.normal_target().commit_id().short(), "") ++ "\t" ++ coalesce(self.normal_target().description().first_line(), "") ++ "\n"' \
+                      | fzf --query "''${1:-}" --exit-0 --select-1
+                  )" || exit 0
 
-                name="$(printf '%s' "''${sel}" | cut -f1)"
+                  name="$(printf '%s' "''${sel}" | cut -f1)"
 
-                # Create a new change on top of the selected bookmark target
-                jj new -r "bookmarks(\"''${name}\")"
-              '';
-            };
-          in ["util" "exec" "--" "${script}/bin/jj-ch"];
+                  # Create a new change on top of the selected bookmark target
+                  jj new -r "bookmarks(\"''${name}\")"
+                '';
+              };
+            in ["util" "exec" "--" "${script}/bin/jj-ch"];
 
-          prune = with pkgs; let
-            script = writeShellApplication {
-              name = "jj-prune-stale";
-              runtimeInputs = [jujutsu fzf coreutils];
-              text = ''
-                set -euo pipefail
+          prune =
+            with pkgs;
+            let
+              script = writeShellApplication {
+                name = "jj-prune-stale";
+                runtimeInputs = [jujutsu fzf coreutils];
+                text = ''
+                  set -euo pipefail
 
-                remote="''${1:-origin}"
+                  remote="''${1:-origin}"
 
-                # Refresh remote refs and import into jj view
-                jj git fetch "$remote"
-                jj git import
+                  # Refresh remote refs and import into jj view
+                  jj git fetch "$remote"
+                  jj git import
 
-                # Build a tab-separated list of stale bookmarks:
-                # name, short commit id, first-line description
-                # Condition: tracked() && !tracking_present()
-                list_cmd=(
-                  jj bookmark list
-                  -T 'if(self.tracked() && !self.tracking_present(),
-                          self.name() ++ "\t"
-                          ++ coalesce(self.normal_target().commit_id().short(), "")
-                          ++ "\t"
-                          ++ coalesce(self.normal_target().description().first_line(), "")
-                          ++ "\n",
-                        "")'
-                )
+                  # Build a tab-separated list of stale bookmarks:
+                  # name, short commit id, first-line description
+                  # Condition: tracked() && !tracking_present()
+                  list_cmd=(
+                    jj bookmark list
+                    -T 'if(self.tracked() && !self.tracking_present(),
+                            self.name() ++ "\t"
+                            ++ coalesce(self.normal_target().commit_id().short(), "")
+                            ++ "\t"
+                            ++ coalesce(self.normal_target().description().first_line(), "")
+                            ++ "\n",
+                          "")'
+                  )
 
-                # Let user confirm via fzf, with all selected by default
-                sel="$(
-                  "''${list_cmd[@]}" \
-                    | sed '/^$/d' \
-                    | fzf --multi --bind 'start:select-all' \
-                          --header 'Prune local bookmarks whose upstream no longer exists'
-                )" || exit 0
+                  # Let user confirm via fzf, with all selected by default
+                  sel="$(
+                    "''${list_cmd[@]}" \
+                      | sed '/^$/d' \
+                      | fzf --multi --bind 'start:select-all' \
+                            --header 'Prune local bookmarks whose upstream no longer exists'
+                  )" || exit 0
 
-                [ -z "$sel" ] && {
-                  echo "No bookmarks selected."
-                  exit 0
-                }
+                  [ -z "$sel" ] && {
+                    echo "No bookmarks selected."
+                    exit 0
+                  }
 
-                echo "Pruning bookmarks:"
-                printf '%s\n' "$sel" | cut -f1 | sed 's/^/ - /'
+                  echo "Pruning bookmarks:"
+                  printf '%s\n' "$sel" | cut -f1 | sed 's/^/ - /'
 
-                # Delete selected bookmarks locally
-                printf '%s\n' "$sel" | while IFS= read -r line; do
-                  name="$(printf '%s' "$line" | cut -f1)"
-                  [ -n "$name" ] && jj bookmark delete "$name"
-                done
-              '';
-            };
-          in ["util" "exec" "--" "${script}/bin/jj-prune-stale"];
+                  # Delete selected bookmarks locally
+                  printf '%s\n' "$sel" | while IFS= read -r line; do
+                    name="$(printf '%s' "$line" | cut -f1)"
+                    [ -n "$name" ] && jj bookmark delete "$name"
+                  done
+                '';
+              };
+            in ["util" "exec" "--" "${script}/bin/jj-prune-stale"];
         }
         // lib.optionalAttrs dotCfg.workflowAliases.enable {
           # Run repo-configured lints without pushing; `jj lint onboard` discovers
@@ -340,21 +344,23 @@ in {
           # Push with pre-push lints (configurable per-repo)
           # Or skip lints entirely with: jj git push
           # Configure lints in .jj-lint.toml (VCS-tracked) or repo config (.jj/repo/config.toml)
-          push = with pkgs; let
-            script = writeShellApplication {
-              name = "jj-push";
-              runtimeInputs = [jujutsu];
-              text = ''
-                set -euo pipefail
+          push =
+            with pkgs;
+            let
+              script = writeShellApplication {
+                name = "jj-push";
+                runtimeInputs = [jujutsu];
+                text = ''
+                  set -euo pipefail
 
-                ${jjWorkflow}/bin/jj-workflow lint
+                  ${jjWorkflow}/bin/jj-workflow lint
 
-                echo ""
-                echo "Lints passed! Pushing..."
-                jj git push "$@"
-              '';
-            };
-          in ["util" "exec" "--" "${script}/bin/jj-push"];
+                  echo ""
+                  echo "Lints passed! Pushing..."
+                  jj git push "$@"
+                '';
+              };
+            in ["util" "exec" "--" "${script}/bin/jj-push"];
         }
         // lib.optionalAttrs (dotCfg.workflowAliases.enable && dotCfg.prWorkflow.enable) {
           # GitHub PR workflow for jj workspaces. Disabled by default and enabled

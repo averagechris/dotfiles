@@ -54,6 +54,10 @@
       path = "~/contrib";
       description = "Index of canonical third-party OSS checkouts used for upstream inspection and contributions";
     };
+    infra = {
+      path = "~/sureapp/infra";
+      description = "Use for Sure Terraform stacks, Terragrunt state configuration, and GitHub Actions plans and applies";
+    };
     surecraft-core = {
       path = "~/sureapp/surecraft-core";
       description = "Use for the core Surecraft domain and platform implementation";
@@ -84,6 +88,7 @@
     };
   };
   expectedOpencodeReferenceAliases = [
+    "infra"
     "orchestrasure"
     "oss-contrib"
     "personal-projects"

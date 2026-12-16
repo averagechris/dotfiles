@@ -17,7 +17,8 @@
   pkgs,
   ...
 }:
-with lib; let
+with lib;
+let
   cfg = config.dotfiles.hyprland-workstation;
 in {
   options.dotfiles.hyprland-workstation = {
