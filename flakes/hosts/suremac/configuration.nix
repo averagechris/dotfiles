@@ -179,7 +179,10 @@ in {
     }
   ];
 
-  age.identityPaths = ["/Users/chris/.ssh/id_ed25519" "/Users/chris/.ssh/id_rsa"];
+  # Classic SSH key for most secrets, plus the post-quantum identity for secrets
+  # already migrated (docs/agenix.md). agenix skips missing identities, but one
+  # undecryptable secret fails the whole run; see the doc's failure section.
+  age.identityPaths = ["/Users/chris/.ssh/id_ed25519" "/Users/chris/.config/age/suremac-pq.key"];
 
   dotfiles.colemakDh.enable = true;
   dotfiles.customSshd.enable = true;
