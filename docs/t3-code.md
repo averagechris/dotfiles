@@ -110,12 +110,6 @@ assigned GitHub PRs. The skill uses T3's inline HTML for clickable advisor
 scorecards when those tools are available. See the shared
 [review queue workflow](codex.md#shared-guidance-and-skills).
 
-A recurring T3 task can keep queue recaps in one thread. A 30-minute interval
-has no weekday selector. Put a timezone-aware weekday check before any GitHub
-access in the task prompt, and use a persistent copy of the skill on the
-executor. Automatic approval requires an action that can attach the review to
-the reviewed commit. T3's native review action currently has no commit field.
-
 On `suremac` and `tater`, the shared module instead installs `t3code-opencode`
 into the active Home Manager profile and points T3 Code at
 `<home.profileDirectory>/bin/t3code-opencode`. The launcher reads the existing
@@ -125,6 +119,70 @@ owner-only agenix OpenRouter key file when T3 starts OpenCode, exports
 path, never the key value. A missing or empty key makes the launcher fail
 without printing the value. Other hosts point directly at
 `<home.profileDirectory>/bin/opencode`.
+
+## Review queue on suremac
+
+Home Manager copies [the workflow](../flakes/hosts/suremac/t3-review-queue/review-queue.ts)
+to `~/.t3/workflows/review-queue.ts`. T3 runs it every 30 minutes and skips
+weekends in Chicago before contacting GitHub. It expects the `~/sureapp`
+project, the shared `review-queue` skill, and `gh` signed in as `averagechris`.
+Avoid scheduling a second queue task.
+
+The workflow can post technical comments and approve qualifying PRs under
+the skill's rules. Automatic approval requires a review action that binds
+the approval to the reviewed commit. T3's native review action currently
+has no commit field.
+
+The queue tracks held PRs even after the review request disappears.
+A new commit, discussion, check result, or change to the PR description can
+trigger another pass. It records only the snapshot taken before a completed
+review of that commit, so changes during review stay queued. A draft PR or
+an unpublished review by the owner pauses follow-up. Skipped work stays
+eligible for a later scan. If the head moves before a reviewer posts a hold,
+the queue keeps the actual reviewed commit and rechecks it on the next scan.
+Approval by `averagechris` on the current commit, closure, or merge ends the hold.
+
+When a decision needs your input, T3 shows a card and the Review Queue app
+sends a generic macOS notification. Clicking it opens the review thread.
+Dismissing or deferring the card takes no action on GitHub. An unanswered
+card leaves later passes free to run.
+
+Keep exclusions in `~/.local/state/t3-review-queue/skip.json` as a local JSON
+array of GitHub PR URLs. Each weekday scan reads this optional file. An
+invalid list stops the scan before any review starts. Home Manager leaves
+the list and T3's journal alone. The workflow assigns about a third of
+eligible first reviews an extra Astra reviewer. Run `~/.local/state/t3-review-queue/astra-report.py` to read
+the trial results from the local journal. Keep its output private.
+
+### Activation and alerts
+
+Edit the sources under `flakes/hosts/suremac/t3-review-queue/`. On activation,
+Home Manager copies the workflow, the owner-only executable report, and the
+two alert sources. Before replacing a file with different content, it saves
+the old copy as `~/.local/state/t3-review-queue/<filename>.bak.XXXXXX` with
+a unique suffix. Backups stay outside the watched directory. Restore a backup
+by copying it over the corresponding destination. A later activation reapplies
+the repo version. Switching to a generation without this installer leaves
+the copies in place.
+
+Activation preserves the existing app and its notification permission.
+On a new Mac, install Apple's Command Line Tools. If the executable is absent,
+activation builds and ad hoc signs `~/Applications/Review Queue.app` as
+`local.chris.review-queue`. The T3 card still works if the build fails.
+To retry or pick up changes to the alert sources, run the first command.
+Run the second to request notification permission on a new Mac.
+
+```bash
+sh ~/.local/state/t3-review-queue/alerts/build.sh
+"$HOME/Applications/Review Queue.app/Contents/MacOS/ReviewQueue" --authorize
+```
+
+Run the intake and checkpoint tests from the repo root with Node 24. They use
+synthetic GitHub responses and never start T3 or post reviews.
+
+```bash
+node --test flakes/hosts/suremac/t3-review-queue/review-queue.test.mjs
+```
 
 ## Refreshing default jj checkouts on suremac
 
