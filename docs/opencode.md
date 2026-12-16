@@ -15,10 +15,13 @@ This keeps OpenCode close to upstream releases while preserving the normal
 `pkgs.opencode` and Home Manager `programs.opencode.package` integration points.
 
 The Bay worktrees plugin uses the same version of `@opencode/plugin` as the CLI.
-Its npm override keeps `cross-spawn` at 7.1.1 because `@opencode/util` pins
-7.0.6. Remove the override when the runtime resolves a patched version on its
-own. After a lockfile change, refresh `npmDepsHash` in the plugin runtime and
-run the `opencode-bay-worktrees-contract` check.
+Its npm overrides keep `cross-spawn`, `glob`, and `minimatch` on patched
+versions. Remove each override once the runtime resolves a patched version on
+its own. The runtime still uses `tar` 7.5.24 because Pacote 21 pipes into the
+stream returned by `tar.x()`. Tar 8 uses a different extraction API.
+Update Pacote and node-gyp to compatible versions before moving to tar 8.
+After a lockfile change, refresh `npmDepsHash` and run the
+`opencode-bay-worktrees-contract` check.
 
 ## What it configures
 
