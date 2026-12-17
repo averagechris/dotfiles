@@ -123,10 +123,36 @@ without printing the value. Other hosts point directly at
 ## Review queue on suremac
 
 Home Manager copies [the workflow](../flakes/hosts/suremac/t3-review-queue/review-queue.ts)
-to `~/.t3/workflows/review-queue.ts`. T3 runs it every 30 minutes and skips
-weekends in Chicago before contacting GitHub. It expects the `~/sureapp`
-project, the shared `review-queue` skill, and `gh` signed in as `averagechris`.
-Avoid scheduling a second queue task.
+to `~/.t3/workflows/review-queue.ts`. It registers two workflows:
+
+- **`review-queue` (v2):** Scans every **5 minutes** (skipping weekends in Chicago
+  before contacting GitHub) and exposes an on-demand `webhook("scan")` trigger.
+  It retires settled decision cards, diffs fingerprints, and fans out one
+  `review-queue-pr` child run per changed PR (passing a short read-only list of
+  sibling open PRs for coupled-release awareness). It expects the `~/sureapp`
+  project, the shared `review-queue` skill, and `gh` signed in as `averagechris`.
+  Avoid scheduling a second queue task.
+- **`review-queue-pr` (v1):** Reviews a single PR with its own council,
+  `subject(pr.url)`, thread, and decision card inside a `limit: 3` concurrency
+  pool (`review-queue-pr`). At most one active review run executes per PR URL at
+  a time, and failed/skipped runs retry up to 3 attempts per fingerprint.
+
+*(The file also keeps `review-queue` v1 registered with no triggers so any
+in-flight v1 decision cards finish cleanly.)*
+
+To run the queue **on demand** (including on weekends):
+
+- **T3 UI:** **`Cmd+K` → `Open workflows` → `Definitions` → `review-queue`**, then
+  start a run with `{}` (full queue scan) or `{"prUrl": "https://github.com/org/repo/pull/123"}`
+  (force-review one open, ready PR immediately).
+- **CLI:**
+  ```bash
+  ~/.t3/bin/t3 workflow start review-queue --key "manual-$(date +%s)"
+  ~/.t3/bin/t3 workflow start review-queue --input '{"prUrl":"https://github.com/org/repo/pull/123"}' --key "manual-$(date +%s)"
+  ```
+- **Webhook:** Run `~/.t3/bin/t3 workflow hooks` to view the secret bearer path for
+  `review-queue/scan`; a `POST` to `<server-origin><path>` triggers an immediate
+  authenticated scan without trusting request body fields.
 
 The workflow can post technical comments and approve qualifying PRs under
 the skill's rules. Automatic approval requires a review action that binds
@@ -136,16 +162,19 @@ has no commit field.
 The queue tracks held PRs even after the review request disappears.
 A new commit, discussion, check result, or change to the PR description can
 trigger another pass. It records only the snapshot taken before a completed
-review of that commit, so changes during review stay queued. A draft PR or
-an unpublished review by the owner pauses follow-up. Skipped work stays
+review of that commit, so changes during review stay queued, and merges per-PR
+updates transactionally so parallel workers do not clobber each other. A draft PR
+or an unpublished review by the owner pauses follow-up. Skipped work stays
 eligible for a later scan. If the head moves before a reviewer posts a hold,
 the queue keeps the actual reviewed commit and rechecks it on the next scan.
 Approval by `averagechris` on the current commit, closure, or merge ends the hold.
 
-When a decision needs your input, T3 shows a card and the Review Queue app
-sends a generic macOS notification. Clicking it opens the review thread.
+When a decision needs your input, T3 shows a per-PR card and the Review Queue app
+sends a generic macOS notification. Clicking it opens that PR's review thread.
 Dismissing or deferring the card takes no action on GitHub. An unanswered
-card leaves later passes free to run.
+card does not hold a concurrency slot and leaves later passes free to run; a
+newer replacement decision on the same PR withdraws the older card, while
+approvals are retired on the next scan once verified against GitHub's current head.
 
 Keep exclusions in `~/.local/state/t3-review-queue/skip.json` as a local JSON
 array of GitHub PR URLs. Each weekday scan reads this optional file. An

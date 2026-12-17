@@ -9,8 +9,8 @@ import test from "node:test";
 const source = stripTypeScriptTypes(readFileSync(new URL("./review-queue.ts", import.meta.url), "utf8"));
 const core = source.slice(source.indexOf("const drawAstra"), source.indexOf("const Hold")) +
   source.slice(source.indexOf("const fields ="), source.indexOf("const isChicagoWeekday"));
-const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN",
-  core + "\nreturn { scan, recordCompleted, drawAstra };");
+const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN", "MAX_ATTEMPTS_PER_FINGERPRINT", "MAX_SIBLING_CONTEXT",
+  core + "\nreturn { scan, scanSinglePr, reconcileTracked, activePrUrlsFromRuns, nextDispatchKey, recordCompleted, drawAstra };");
 
 const url = n => "https://github.com/example/app/pull/" + n;
 const feed = (...nodes) => ({ nodes });
@@ -29,7 +29,7 @@ function setup(...requested) {
     const data = { viewer: { login: "me" }, search: feed(...requested), resource: direct.get(target) };
     return { stdout: JSON.stringify({ data }) };
   };
-  return { requested, direct, file, ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh") };
+  return { requested, direct, file, ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh", 3, 20) };
 }
 const done = (p, outcome = "held") => ({ url: p.url, reviewedHead: p.headSha, outcome, concerns: "retry race" });
 
@@ -168,4 +168,71 @@ test("each scan reads the current exclusions and refuses malformed lists", async
   }
   q.file.contents = "[]";
   assert.equal((await q.scan({})).changed.length, 1);
+});
+
+test("reconcileTracked preserves concurrent worker commits and active PR holds while pruning settled PRs", async () => {
+  const q = setup();
+  const u1 = url(1), u2 = url(2), u3 = url(3), u4 = url(4);
+  const oldHold = { headSha: "a".repeat(40), since: "2026-12-16T00:00:00Z", concerns: "old" };
+  const newHold = { headSha: "b".repeat(40), since: "2026-12-16T01:00:00Z", concerns: "new" };
+  const previous = {
+    [u1]: { fingerprint: "f1", hold: oldHold }, // merged during scan -> should be pruned
+    [u2]: { fingerprint: "f2", hold: oldHold }, // worker still active -> must not be pruned
+    [u3]: { fingerprint: "f3", hold: oldHold }, // worker updated mid-scan -> must keep new entry
+  };
+  const current = {
+    [u1]: { fingerprint: "f1", hold: oldHold },
+    [u2]: { fingerprint: "f2", hold: oldHold },
+    [u3]: { fingerprint: "f3-new", hold: newHold },
+    [u4]: { fingerprint: "f4" }, // brand-new worker commit mid-scan -> must stay
+  };
+  const scannedTracked = {}; // scan saw u1/u2/u3 gone
+  const next = q.reconcileTracked(current, previous, scannedTracked, new Set([u2]));
+  assert.deepEqual(next, {
+    [u2]: { fingerprint: "f2", hold: oldHold },
+    [u3]: { fingerprint: "f3-new", hold: newHold },
+    [u4]: { fingerprint: "f4" },
+  });
+});
+
+test("activePrUrlsFromRuns treats running, paused, and non-decision waiting runs as in-flight", () => {
+  const q = setup();
+  const active = q.activePrUrlsFromRuns([
+    { status: "running", detail: null, key: `${url(1)}#abc#0`, subject: { url: url(1) } },
+    { status: "waiting", detail: "queue review-queue-pr", key: `${url(2)}#def#0`, subject: { url: url(2) } },
+    { status: "waiting", detail: "agent review", key: `${url(3)}#ghi#0`, subject: null },
+    { status: "paused", detail: "review", key: `${url(4)}#jkl#0`, subject: { url: url(4) } },
+    { status: "waiting", detail: "review-decision", key: `${url(5)}#mno#0`, subject: { url: url(5) } },
+    { status: "completed", detail: null, key: `${url(6)}#pqr#0`, subject: { url: url(6) } },
+    { status: "stopped", detail: "review failed", key: `${url(7)}#stu#0`, subject: { url: url(7) } },
+  ]);
+  assert.deepEqual([...active].sort(), [url(1), url(2), url(3), url(4)].sort());
+});
+
+test("scanSinglePr validates URL and enforces open, non-draft, non-pending eligibility", async () => {
+  const p = pr(7);
+  const q = setup();
+  q.direct.set(p.url, p);
+  await assert.rejects(q.scanSinglePr("not-a-url", {}), /Invalid GitHub PR URL/);
+  const ok = await q.scanSinglePr(p.url, { [p.url]: { fingerprint: "old", hold: { headSha: "a".repeat(40), since: "2026-12-16T00:00:00Z", concerns: "keep" } } });
+  assert.equal(ok.skipReason, null);
+  assert.equal(ok.pr.url, p.url);
+  assert.equal(ok.pr.hold.concerns, "keep");
+  p.isDraft = true;
+  assert.equal((await q.scanSinglePr(p.url, {})).skipReason, "PR is a draft");
+  p.isDraft = false;
+  p.pending.totalCount = 1;
+  assert.equal((await q.scanSinglePr(p.url, {})).skipReason, "unpublished pending review exists");
+  p.pending.totalCount = 0;
+  p.state = "MERGED";
+  assert.equal((await q.scanSinglePr(p.url, {})).skipReason, "PR is merged");
+});
+
+test("nextDispatchKey gives each retry attempt a distinct key and stops at the attempt cap", () => {
+  const q = setup();
+  const item = { url: url(2), fingerprint: "2".repeat(64) };
+  const keys = [0, 1, 2, 3, 4].map(attempt => q.nextDispatchKey(item, attempt));
+  assert.equal(keys.slice(0, 3).every(Boolean), true);
+  assert.equal(new Set(keys.slice(0, 3)).size, 3);
+  assert.deepEqual(keys.slice(3), [null, null]);
 });

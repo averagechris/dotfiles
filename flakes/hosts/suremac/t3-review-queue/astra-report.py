@@ -7,12 +7,13 @@ from pathlib import Path
 from statistics import median
 
 QUERY = """
-SELECT c.result_json, coalesce(r.result_json, a.result_json), a.started_at, a.ended_at
+SELECT c.result_json, r.input_json, coalesce(nullif(r.result_json, 'null'), a.result_json), a.started_at, a.ended_at
 FROM workflow_runs r
-JOIN workflow_steps c ON c.run_id=r.run_id AND c.name='check-queue'
 JOIN workflow_steps a ON a.run_id=r.run_id AND a.name='review'
-WHERE r.workflow='review-queue' AND c.status='completed'
-  AND (json_type(r.result_json,'$.trialAssignments')='array' OR instr(c.result_json,'astraDraw')>0)
+LEFT JOIN workflow_steps c ON c.run_id=r.run_id AND c.name='check-queue'
+WHERE (r.workflow='review-queue' AND c.status='completed'
+        AND (json_type(r.result_json,'$.trialAssignments')='array' OR instr(c.result_json,'astraDraw')>0))
+   OR r.workflow='review-queue-pr'
 ORDER BY r.started_at
 """
 
@@ -22,13 +23,27 @@ def summarize(passes):
     seen = set()
     candidates = {True: set(), False: set()}
     missing = excluded = required = truncated = 0
-    for check, result, start, end in passes:
+    for check, run_input, result, start, end in passes:
         # Completed runs retain full results. An open decision may only have a clipped preview.
         result = json.loads(result or "null") or {}
-        if isinstance(result, str) or ("trialAssignments" not in result and isinstance(json.loads(check), str)):
+        if isinstance(result, str):
             truncated += 1
             continue
-        batch = result.get("trialAssignments") or json.loads(check)["changed"]
+        batch = result.get("trialAssignments")
+        if batch is None and check is not None:
+            parsed_check = json.loads(check)
+            if isinstance(parsed_check, str):
+                truncated += 1
+                continue
+            batch = parsed_check.get("changed", [])
+        if batch is None and run_input is not None:
+            parsed_input = json.loads(run_input)
+            pr = parsed_input.get("pr") if isinstance(parsed_input, dict) else None
+            if isinstance(pr, dict) and "url" in pr and "astraDraw" in pr:
+                batch = [pr]
+        if batch is None:
+            truncated += 1
+            continue
         rows = result.get("astraTrial", [])
         for pr in batch:
             url = pr["url"]
