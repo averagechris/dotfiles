@@ -4,7 +4,13 @@
   pkgs,
   ...
 }: let
-  inherit (pkgs.stdenv.hostPlatform) isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+  keepassxc = config.programs.keepassxc;
+  heliumDir =
+    if isDarwin
+    then "Library/Application Support/net.imput.helium"
+    else "${config.xdg.configHome}/net.imput.helium";
+  manifest = "org.keepassxc.keepassxc_browser.json";
   cfg = config.dotfiles.gui;
 in
   with lib; {
@@ -70,6 +76,14 @@ in
       # browsers explicitly, so enabling dotfiles.gui does not accidentally pull
       # in several terminal emulators or an unused browser.
       programs.keepassxc.enable = mkDefault cfg.enable;
+
+      # Helium is installed separately on macOS. Use the matching proxy on every rebuild.
+      home.file."${heliumDir}/NativeMessagingHosts/${manifest}" =
+        mkIf
+        (keepassxc.enable && keepassxc.package != null && (isDarwin || config.programs.helium.enable)) {
+          source = "${keepassxc.package}/etc/chromium/native-messaging-hosts/${manifest}";
+        };
+
       programs.signal.enable = mkDefault cfg.enable;
       programs.zoom.enable = mkDefault false;
 
