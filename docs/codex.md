@@ -21,6 +21,14 @@ dotfiles.codex = {
 };
 ```
 
+## Desktop CLI on PATH
+
+`suremac` appends `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin`
+to `PATH` in Zsh (`programs.zsh.envExtra` in the host config). Terminal commands
+such as `codex debug models` and `codex mcp login` then use the CLI bundled with
+the desktop app, and Nix profiles stay ahead of it on `PATH`. In a fresh
+terminal, run `command -v codex && codex --version` to confirm.
+
 ## Shared guidance and skills
 
 `modules/agent-guidance.md` supplies concise explanations, smaller changes,
