@@ -626,6 +626,13 @@ in {
         };
       }
     ];
+    # Expose ChatGPT.app's bundled Codex CLI in terminals while keeping Nix profiles first.
+    programs.zsh.envExtra = lib.mkAfter ''
+      case ":$PATH:" in
+        *":/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin:"*) ;;
+        *) export PATH="$PATH:/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin" ;;
+      esac
+    '';
     dotfiles.codex = {
       enable = true;
       extraInstructions = cliInstructions;
