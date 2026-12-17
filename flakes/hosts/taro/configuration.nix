@@ -26,6 +26,7 @@ in {
   imports = [
     inputs.darwin-modules.darwinModules.colemak-dh
     inputs.darwin-modules.darwinModules.custom-sshd
+    inputs.darwin-modules.darwinModules.pq-ssh-kex
   ];
 
   nixpkgs.config.allowUnfree = true;
@@ -58,6 +59,8 @@ in {
   };
 
   dotfiles.colemakDh.enable = true;
+  dotfiles.pqSshKex.enable = true;
+
   dotfiles.customSshd = {
     enable = true;
     port = 2222;
