@@ -102,8 +102,9 @@ identity and re-enter each migrated value.
 
 The identity is readable by any process running as `chris`, including coding
 agents. That matches `~/.ssh/id_ed25519`, which already decrypts every suremac
-secret, so the pilot does not widen access. Once secrets are migrated, `owner`
-and `mode` on `/run/agenix/*` no longer limit who can read them on suremac.
+secret, so the pilot does not widen access. `owner` and `mode` on
+`/run/agenix/*` already do not isolate secrets from `chris` today, because
+`~/.ssh/id_ed25519` decrypts them too, and the migration does not change that.
 Anyone who can read the identity can decrypt the files in the repo directly.
 
 ### Switch and verify
@@ -127,6 +128,10 @@ is in place before merging.
    readlink /run/agenix
    nh darwin switch . --hostname suremac
    ```
+
+   A successful `self-update` run does not prove agenix succeeded, because
+   launchd runs `org.nixos.activate-agenix` asynchronously. Step 3 is the
+   authoritative check.
 
 3. Confirm that the new agenix script ran and succeeded:
 
