@@ -88,8 +88,9 @@ What changed:
 - `age.identityPaths` in `flakes/hosts/suremac/configuration.nix` lists
   `~/.ssh/id_ed25519` and the new key. The stale `~/.ssh/id_rsa` entry was
   removed because that file does not exist.
-- `secrets/recreate-secrets.sh` accepts `AGENIX_IDENTITY` and now reports a
-  failed save instead of claiming success.
+- `secrets/recreate-secrets.sh` accepts `AGENIX_IDENTITY`, stops before opening
+  your editor when decryption fails, and reports failed saves instead of
+  claiming success.
 
 ### Back up the identity before you merge
 
@@ -185,8 +186,8 @@ AGENIX_IDENTITY=~/.config/age/suremac-pq.key \
   ./secrets/recreate-secrets.sh t3code-speech-words-work.age
 ```
 
-Without `AGENIX_IDENTITY`, the script cannot read a post-quantum secret. It now
-reports the failed save and leaves the file unchanged.
+Without `AGENIX_IDENTITY`, the script cannot decrypt a post-quantum secret and
+stops before opening your editor, leaving the file unchanged.
 
 `agenix -c` checks recipients and rejects `age1pq1…` keys, so it fails on
 post-quantum secrets. Nothing in CI runs it.

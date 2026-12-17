@@ -56,10 +56,11 @@ if ! command -v agenix >/dev/null; then
     exit 1
 fi
 
-# Remove the active decrypted temp file on exit, Ctrl-C, or SIGTERM.
+# Remove the active decrypted temp file on exit (including fatal SIGINT/SIGTERM)
+# while preserving Bash's wait-and-cooperative-exit behavior for editors like vim.
 tmpfile=""
 cleanup() { [[ -z "$tmpfile" ]] || rm -f "$tmpfile"; }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
 
 # Edit a single secret with pre-populated content
 edit_secret() {
@@ -101,7 +102,7 @@ edit_secret() {
 
     # With non-TTY stdin, agenix -e replaces the cleartext with stdin.
     if ! agenix -e "$secret" ${AGENIX_ARGS[@]+"${AGENIX_ARGS[@]}"} < "$tmpfile"; then
-        log_error "agenix could not save $secret; it is unchanged. Check AGENIX_IDENTITY if it uses a post-quantum recipient."
+        log_error "agenix could not save $secret; it is unchanged. Check its rule and recipients in secrets.nix."
         return 1
     fi
 
@@ -132,7 +133,12 @@ main() {
             if [[ -f "$secret" ]]; then
                 echo "Status: EXISTS"
                 echo ""
-                if content=$(agenix -d "$secret" ${AGENIX_IDENTITY:+-i "$AGENIX_IDENTITY"} 2>/dev/null); then
+                if [[ -n "${AGENIX_IDENTITY:-}" ]]; then
+                    content=$(agenix -d "$secret" -i "$AGENIX_IDENTITY" 2>/dev/null)
+                else
+                    content=$(agenix -d "$secret" 2>/dev/null)
+                fi
+                if [[ $? -eq 0 ]]; then
                     echo "--- Decrypted content (first 20 lines) ---"
                     echo "$content" | head -20
                 else
