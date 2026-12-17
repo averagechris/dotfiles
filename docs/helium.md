@@ -20,6 +20,25 @@ The module currently:
 - installs a desktop entry and icons
 - registers Helium as a browser handler for HTTP/HTTPS and HTML content
 
+## KeePassXC-Browser
+
+Home Manager installs the native messaging manifest from the selected KeePassXC
+package on macOS GUI hosts and on Linux GUI hosts with Helium enabled. This
+requires KeePassXC to be enabled. The manifest points Helium at the matching
+helper on each rebuild. Install Helium separately on macOS.
+
+On a new machine or browser profile, complete the pairing once.
+
+1. In KeePassXC settings, enable **Browser Integration** and unlock the database.
+2. Install [KeePassXC-Browser](https://chromewebstore.google.com/detail/oboonakemofpalcgghocfoadofidjkkk)
+   in Helium. Open the extension and select **Connect**.
+3. Give the connection a unique name in KeePassXC and approve it. Check that
+   the extension reports a connection. Keep pairing keys out of dotfiles.
+
+An upgrade can leave Helium running an older helper. Restart KeePassXC after
+the rebuild, then select **Reload** in the extension popup. If it still cannot
+connect, fully quit and reopen Helium to start a fresh helper.
+
 ## Simple PiP Helper extension
 
 The `tater` and `thorny` host flakes include the Simple PiP Helper Chromium

@@ -15,7 +15,7 @@
   flake performance findings, benchmark caveats, and SourceHut burn-down
 - [granola](/docs/granola.md) - Granola CLI Home Manager module, shell completions, agenix token seeding, suremac note sync, and historical/live meeting skills
 - [grem](grem.md) - Work preferences reference, Michi-derived draft, and explicit review and adoption process
-- [helium](/docs/helium.md) - Helium browser packaging and configuration on NixOS
+- [helium](/docs/helium.md) - Helium packaging on NixOS and KeePassXC-Browser setup on Linux and macOS
 - [helix](/docs/helix.md) - Helix editor configuration and curated tree-sitter grammar runtime
 - [hyprland](/docs/hyprland.md) - Hyprland window manager configuration, keybindings, and features
 - [hyprland ergonomics requirements](/docs/hyprland-ergonomics-requirements.md) - Planned tater/shared Hyprland ergonomics CLI, daemon, workspace, tray, and Eww improvements
