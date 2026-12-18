@@ -602,6 +602,7 @@ in {
       user.email = "chris.cummings@sureapp.com";
     };
     programs.git.signing.signByDefault = true;
+    dotfiles.signing.yubikey.enable = true;
     dotfiles.jujutsu.workspaces.projectGroups = [
       {
         path = "~/projects";

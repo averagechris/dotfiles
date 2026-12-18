@@ -61,6 +61,7 @@
       gitMinimal
       jujutsu
       nodejs
+      openssh
     ];
 
     preCheck = ''
