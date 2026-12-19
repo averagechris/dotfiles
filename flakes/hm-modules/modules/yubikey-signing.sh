@@ -6,7 +6,9 @@
 #                             create signing keys on the inserted YubiKey and
 #                             register them on GitHub (once per YubiKey)
 #   yubikey-signing sign [R]  sign the latest commit (jj: revision R) with the
-#                             PIN key
+#                             PIN key; reads the PIN from the terminal, or from
+#                             the file in YUBIKEY_SIGNING_PIN_FILE (deleted
+#                             once read), so an agent can sign for a human
 #   yubikey-signing restore   recreate this machine's key files from the
 #                             inserted YubiKey (new laptop, wiped ~/.ssh)
 #   yubikey-signing keygen …  ssh-keygen drop-in for git's and jj's signing
@@ -137,7 +139,16 @@ cmd_restore() {
 
 cmd_sign() {
   local serial key rev=${1:-}
-  local ask=(env YUBIKEY_SIGNING_ASKPASS=1 SSH_ASKPASS="$0" SSH_ASKPASS_REQUIRE=force)
+  # Unset SSH_AUTH_SOCK: ssh-keygen prefers an agent holding the key, which
+  # would skip the PIN prompt below.
+  local ask=(env -u SSH_AUTH_SOCK YUBIKEY_SIGNING_ASKPASS=1 SSH_ASKPASS="$0" SSH_ASKPASS_REQUIRE=force)
+  # Check for a PIN source before touching any commits.
+  if [[ -n ${YUBIKEY_SIGNING_PIN_FILE:-} ]]; then
+    trap 'rm -f -- "$YUBIKEY_SIGNING_PIN_FILE"' EXIT
+    [[ -s $YUBIKEY_SIGNING_PIN_FILE ]] || die "the PIN file is missing or empty"
+  elif ! { : </dev/tty; } 2>/dev/null; then
+    die "no terminal to ask for the PIN; run this yourself or set YUBIKEY_SIGNING_PIN_FILE"
+  fi
   serial=$(inserted_serial)
   key="$key_prefix$serial"
   [[ -f $key ]] || die "YubiKey $serial isn't set up on this machine. Run: yubikey-signing enroll (new key) or restore (enrolled elsewhere)"
@@ -230,12 +241,18 @@ cmd_keygen() {
   exec "$ssh_keygen" "${args[@]}"
 }
 
-# ssh-keygen asks for the PIN, then waits for a touch without saying so.
-# cmd_sign routes the PIN prompt here (SSH_ASKPASS) to add that cue.
+# cmd_sign routes ssh-keygen's PIN prompt here (SSH_ASKPASS). ssh-keygen
+# waits for a touch after the PIN without saying so, so add that cue.
 if [[ ${YUBIKEY_SIGNING_ASKPASS:-} == 1 ]]; then
-  printf '%s' "${1:-Enter PIN: }" >/dev/tty
-  IFS= read -rs pin </dev/tty
-  printf '\nNow touch the YubiKey.\n' >/dev/tty
+  if [[ -n ${YUBIKEY_SIGNING_PIN_FILE:-} ]]; then
+    pin=$(<"$YUBIKEY_SIGNING_PIN_FILE")
+    rm -f -- "$YUBIKEY_SIGNING_PIN_FILE"
+  else
+    printf '%s' "${1:-Enter PIN: }" >/dev/tty
+    IFS= read -rs pin </dev/tty
+    printf '\nNow touch the YubiKey.\n' >/dev/tty
+  fi
+  [[ -n $pin ]] || exit 1
   printf '%s\n' "$pin"
   exit
 fi
@@ -254,7 +271,8 @@ usage: yubikey-signing <command>
 
   enroll [--pin-only]  create signing keys on the inserted YubiKey and add
                        them to GitHub; --pin-only skips the touch key
-  sign [REV]           sign your latest commit with the PIN key
+  sign [REV]           sign your latest commit with the PIN key (PIN from the
+                       terminal, or the file named by YUBIKEY_SIGNING_PIN_FILE)
   restore              set up an already-enrolled YubiKey on a new machine
   keygen ...           ssh-keygen drop-in that prefers an inserted YubiKey
 EOF

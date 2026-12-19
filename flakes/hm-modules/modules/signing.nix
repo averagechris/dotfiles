@@ -54,6 +54,13 @@ in {
   config = lib.mkIf cfg.enable {
     home.packages = lib.optionals cfg.yubikey.enable [yubikeySigning pkgs.yubikey-manager];
 
+    # Teaches agents to sign with the PIN key when asked; the user enters
+    # the PIN in a private prompt and touches the key.
+    dotfiles.agentSkills.yubikey-signing = lib.mkIf cfg.yubikey.enable {
+      source = ./yubikey-signing-skill;
+      targets = ["opencode" "codex" "claude-code"];
+    };
+
     programs.git = {
       enable = true;
       signing = {

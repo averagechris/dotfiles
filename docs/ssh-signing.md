@@ -81,9 +81,26 @@ new GitHub signing keys.
 | Command | What it does |
 | --- | --- |
 | `yubikey-signing enroll [--pin-only]` | Sets a FIDO2 PIN if missing, creates the keys, and registers them on GitHub. Run once per YubiKey, including the backup. |
-| `yubikey-signing sign [REV]` | Signs the latest commit with the PIN key. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the PIN signature. git: `commit --amend --only`, so staged changes stay out. |
+| `yubikey-signing sign [REV]` | Signs the latest commit with the PIN key. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the PIN signature. git: `commit --amend --only`, so staged changes stay out. Asks for the PIN on the terminal, then says when to touch the key. |
 | `yubikey-signing restore` | Recreates the handles from the YubiKey on a new machine. |
 | `yubikey-signing keygen ...` | `ssh-keygen` drop-in used as git's and jj's signing program. |
+
+### Signing from an agent
+
+The module installs a `yubikey-signing` agent skill for OpenCode, Codex, and
+Claude Code. Asked to sign a commit with the YubiKey, the agent collects the
+PIN through a private secret prompt that writes it to a file (T3 Code's
+`request_secret` with file delivery), then runs
+`YUBIKEY_SIGNING_PIN_FILE=<file> yubikey-signing sign`. The PIN never enters
+the chat; the user still touches the key. Without such a prompt, the agent
+asks the user to run `yubikey-signing sign` themselves.
+
+`sign` feeds the PIN to `ssh-keygen` through `SSH_ASKPASS`, so it never
+falls back to reading stdin. It deletes the PIN file once read and on exit,
+since the secret prompt may keep it for a day. With no terminal and no PIN
+file, it stops before changing any commit. It also unsets `SSH_AUTH_SOCK` so
+an agent-held key can't skip the PIN. The agent process can read the PIN
+file, so the touch is the real gate: check the commit ID in the prompt.
 
 ### Automatic YubiKey signing
 
