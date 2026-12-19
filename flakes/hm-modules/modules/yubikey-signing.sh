@@ -137,6 +137,7 @@ cmd_restore() {
 
 cmd_sign() {
   local serial key rev=${1:-}
+  local ask=(env YUBIKEY_SIGNING_ASKPASS=1 SSH_ASKPASS="$0" SSH_ASKPASS_REQUIRE=force)
   serial=$(inserted_serial)
   key="$key_prefix$serial"
   [[ -f $key ]] || die "YubiKey $serial isn't set up on this machine. Run: yubikey-signing enroll (new key) or restore (enrolled elsewhere)"
@@ -162,15 +163,15 @@ cmd_sign() {
         jj sign -r "((descendants($stale) & ::$rev) ~ $rev) & mine()"
       fi
     fi
-    say "Signing with YubiKey $serial: enter the PIN, then touch the key."
-    jj --config 'signing.backend="ssh"' \
+    say "Signing with YubiKey $serial."
+    "${ask[@]}" jj --config 'signing.backend="ssh"' \
       --config "signing.backends.ssh.program=\"$ssh_keygen\"" \
       sign -r "$rev" --key "$key"
     say "Signed $(jj log --no-graph -r "$rev" -T 'commit_id.short()'). Push as usual."
   elif git rev-parse --git-dir >/dev/null 2>&1; then
     [[ -z $rev ]] || die "with git, sign checks out the commit and signs HEAD; no revision argument"
-    say "Signing with YubiKey $serial: enter the PIN, then touch the key."
-    git -c gpg.format=ssh -c gpg.ssh.program="$ssh_keygen" -c user.signingKey="$key" \
+    say "Signing with YubiKey $serial."
+    "${ask[@]}" git -c gpg.format=ssh -c gpg.ssh.program="$ssh_keygen" -c user.signingKey="$key" \
       commit --amend --only --no-edit --no-verify --allow-empty -S --quiet
     say "Signed $(git rev-parse --short HEAD). Push it (git push --force-with-lease if it was already pushed)."
   else
@@ -228,6 +229,16 @@ cmd_keygen() {
   fi
   exec "$ssh_keygen" "${args[@]}"
 }
+
+# ssh-keygen asks for the PIN, then waits for a touch without saying so.
+# cmd_sign routes the PIN prompt here (SSH_ASKPASS) to add that cue.
+if [[ ${YUBIKEY_SIGNING_ASKPASS:-} == 1 ]]; then
+  printf '%s' "${1:-Enter PIN: }" >/dev/tty
+  IFS= read -rs pin </dev/tty
+  printf '\nNow touch the YubiKey.\n' >/dev/tty
+  printf '%s\n' "$pin"
+  exit
+fi
 
 case ${1:-help} in
 enroll) cmd_enroll "${2:-}" ;;
