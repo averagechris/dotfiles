@@ -15,7 +15,8 @@ selected remote, and verifies that the remote tag is annotated and peels to the
 shipped commit.
 
 Tags are signed by default when jj signing is configured, for example when
-`signing.backend = "ssh"` (or `"gpg"`) and `signing.behavior = "own"`. Git
+`signing.backend = "ssh"` (or `"gpg"`) and `signing.behavior = "own"`, or
+`"drop"` with a `revsets.git-sign-on-push` other than `none()`. Git
 creates the tag with its own `gpg.format` and `user.signingkey`, which the
 [SSH signing module](ssh-signing.md) sets to match jj. Use `--no-sign` for
 an unsigned annotated tag in automation or backfill contexts:

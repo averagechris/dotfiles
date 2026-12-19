@@ -7,6 +7,12 @@
 #
 # RSA-4096 hedges against the December 2026 concerns about 256-bit curves
 # (Ed25519/P-256) until GitHub accepts post-quantum SSH signing keys.
+#
+# `dotfiles.signing.yubikey.enable` adds `yubikey-signing` (see
+# docs/ssh-signing.md). Interactive commits sign with an inserted YubiKey's
+# touch-only key; agents and unplugged sessions keep the software key above.
+# jj then signs on push instead of on every rewrite, so a touch is only
+# needed per pushed commit.
 {
   config,
   lib,
@@ -19,6 +25,19 @@
   keyPath = "${home}/.ssh/commit_signing";
   allowedSigners = "${home}/.ssh/allowed_signers";
   sshKeygen = "${pkgs.openssh}/bin/ssh-keygen";
+
+  yubikeySigning = pkgs.writeShellApplication {
+    name = "yubikey-signing";
+    runtimeInputs = [pkgs.yubikey-manager];
+    runtimeEnv.YUBIKEY_SIGNING_SSH_KEYGEN = sshKeygen;
+    text = builtins.readFile ./yubikey-signing.sh;
+  };
+
+  # git and jj take a program path, not a command line.
+  signingProgram =
+    if cfg.yubikey.enable
+    then "${pkgs.writeShellScript "ssh-keygen-yubikey" ''exec ${yubikeySigning}/bin/yubikey-signing keygen "$@"''}"
+    else sshKeygen;
 in {
   options.dotfiles.signing = with dotfiles_lib.options; {
     enable = mkDefaultEnabledOption "per-machine SSH commit signing for git and jj.";
@@ -28,9 +47,13 @@ in {
       default = ["chris@thesogu.com" "chris.cummings@sureapp.com"];
       description = "Committer emails trusted for this machine's key in allowed_signers.";
     };
+
+    yubikey.enable = lib.mkEnableOption "YubiKey commit signing with the yubikey-signing helper";
   };
 
   config = lib.mkIf cfg.enable {
+    home.packages = lib.optionals cfg.yubikey.enable [yubikeySigning pkgs.yubikey-manager];
+
     programs.git = {
       enable = true;
       signing = {
@@ -39,18 +62,28 @@ in {
         key = "${keyPath}.pub";
       };
       settings.gpg.ssh = {
-        program = sshKeygen;
+        program = signingProgram;
         allowedSignersFile = allowedSigners;
       };
     };
 
-    programs.jujutsu.settings.signing = {
-      behavior = "own";
-      backend = "ssh";
-      key = "${keyPath}.pub";
-      backends.ssh = {
-        program = sshKeygen;
-        allowed-signers = allowedSigners;
+    programs.jujutsu.settings = {
+      signing = {
+        # A YubiKey touch on every jj rewrite would be unusable, so sign
+        # unsigned commits at push time instead.
+        behavior =
+          if cfg.yubikey.enable
+          then "drop"
+          else "own";
+        backend = "ssh";
+        key = "${keyPath}.pub";
+        backends.ssh = {
+          program = signingProgram;
+          allowed-signers = allowedSigners;
+        };
+      };
+      revsets = lib.mkIf cfg.yubikey.enable {
+        git-sign-on-push = "~signed() & mine()";
       };
     };
 
@@ -69,8 +102,15 @@ in {
       if [[ -f ${keyPath} && ! -f ${keyPath}.pub ]]; then
         run sh -c '${sshKeygen} -y -f ${keyPath} > ${keyPath}.pub'
       fi
-      if [[ -f ${keyPath}.pub ]]; then
-        run sh -c 'echo "${lib.concatStringsSep "," cfg.emails} $(cat ${keyPath}.pub)" > ${allowedSigners}'
+      # Trust this machine's key and any YubiKeys enrolled by yubikey-signing.
+      signers=""
+      for pub in ${keyPath}.pub ${home}/.ssh/id_ed25519_sk_yk*.pub; do
+        if [[ -f $pub ]]; then
+          signers+="${lib.concatStringsSep "," cfg.emails} $(cat "$pub")"$'\n'
+        fi
+      done
+      if [[ -n $signers ]]; then
+        run sh -c 'printf "%s" "$1" > "$2"' _ "$signers" ${allowedSigners}
       fi
 
       # The retired GPG module wrote its key ID to ~/.gitconfig, which git reads

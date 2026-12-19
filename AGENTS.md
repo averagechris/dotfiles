@@ -17,6 +17,11 @@ Keep this file minimal. Put durable topic guidance in `docs/`.
 - Keep documentation in sync with code. Any behavior, module, package, host,
   keybinding, command, or workflow change should update the corresponding doc and
   `docs/README.md` when the doc set changes.
+- This is a public, personal repo. Keep employer-internal details out of code,
+  docs, comments, commit messages, and PR descriptions: internal tool and
+  service names, security policies and their thresholds, coworkers, vendors,
+  and incident context. Describe the generic need instead ("a CI check can
+  require a PIN-verified signature"), not the company's practice.
 
 ## Repository map
 

@@ -466,6 +466,10 @@ fn run_ship(mut args: ParsedArgs) -> Result<()> {
         return Err(push_err);
     }
 
+    // Sign-on-push (`revsets.git-sign-on-push`) rewrites the target while
+    // pushing, so tag what the bookmark points at now.
+    let target_id = commit_id(&bookmark)?.unwrap_or(target_id);
+
     if let Some(tag) = args.tag.take() {
         let tag_args = TagPushArgs {
             tag,
@@ -5579,10 +5583,16 @@ fn jj_signing_enabled() -> Result<bool> {
     }
 
     let behavior = jj_config_string("signing.behavior")?;
-    Ok(!matches!(
+    if !matches!(
         behavior.as_deref(),
         Some("drop" | "never" | "none" | "disabled")
-    ))
+    ) {
+        return Ok(true);
+    }
+
+    // `drop` with a sign-on-push revset still signs, just at push time.
+    let sign_on_push = jj_config_string("revsets.git-sign-on-push")?;
+    Ok(sign_on_push.is_some_and(|revset| revset.trim() != "none()"))
 }
 
 fn resolve_tag_signing(requested: TagSigning) -> Result<ResolvedTagSigning> {
@@ -9958,6 +9968,95 @@ tests = []
         env::set_current_dir(&old).unwrap();
 
         assert_remote_annotated_tag(&origin, "v0.2.2", &shipped_commit);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn integration_ship_tag_follows_sign_on_push_rewrite() {
+        let Ok(ssh_keygen) = which::which("ssh-keygen") else {
+            return;
+        };
+        if which::which("git").is_err() {
+            return;
+        }
+
+        let _guard = INTEGRATION_LOCK.lock().unwrap();
+        let root = named_tempdir("ship-tag-sign-on-push");
+        let origin = root.join("origin.git");
+        let repo = root.join("repo");
+        let key = root.join("signing_key");
+
+        run(Command::new(&ssh_keygen)
+            .args(["-q", "-t", "ed25519", "-N", "", "-f"])
+            .arg(&key));
+        run(Command::new("git").arg("init").arg("--bare").arg(&origin));
+        run(Command::new("jj").arg("git").arg("init").arg(&repo));
+        jj(
+            &repo,
+            &["git", "remote", "add", "origin", origin.to_str().unwrap()],
+        );
+        for (name, value) in [
+            ("signing.behavior", "drop".to_string()),
+            ("signing.backend", "ssh".to_string()),
+            ("signing.key", key.to_str().unwrap().to_string()),
+            // Never inherit a user signing program (e.g. a YubiKey shim).
+            (
+                "signing.backends.ssh.program",
+                ssh_keygen.to_str().unwrap().to_string(),
+            ),
+            ("revsets.git-sign-on-push", "~signed()".to_string()),
+        ] {
+            jj(&repo, &["config", "set", "--repo", name, &value]);
+        }
+        fs::write(repo.join("file.txt"), "release\n").unwrap();
+        jj(&repo, &["describe", "-m", "release"]);
+        let unsigned_commit = jj_stdout(
+            &repo,
+            &[
+                "log",
+                "-r",
+                "@",
+                "--no-graph",
+                "--color=never",
+                "-T",
+                "commit_id",
+            ],
+        )
+        .trim()
+        .to_string();
+
+        let old = env::current_dir().unwrap();
+        env::set_current_dir(&repo).unwrap();
+        run_ship(
+            parse_common_args(vec![
+                "--bookmark".into(),
+                "main".into(),
+                "--remote".into(),
+                "origin".into(),
+                "--tag".into(),
+                "v0.2.4".into(),
+                "--no-sign".into(),
+            ])
+            .unwrap(),
+        )
+        .unwrap();
+        env::set_current_dir(&old).unwrap();
+
+        let pushed_commit = String::from_utf8(
+            Command::new("git")
+                .arg("--git-dir")
+                .arg(&origin)
+                .args(["rev-parse", "main"])
+                .output()
+                .unwrap()
+                .stdout,
+        )
+        .unwrap()
+        .trim()
+        .to_string();
+        assert_ne!(pushed_commit, unsigned_commit, "push should have signed");
+        assert_remote_annotated_tag(&origin, "v0.2.4", &pushed_commit);
 
         let _ = fs::remove_dir_all(&root);
     }
