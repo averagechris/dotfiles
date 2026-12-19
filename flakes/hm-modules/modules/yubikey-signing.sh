@@ -3,8 +3,10 @@
 # which puts ykman on PATH and sets YUBIKEY_SIGNING_SSH_KEYGEN.
 #
 #   yubikey-signing enroll [--pin-only]
-#                             create signing keys on the inserted YubiKey and
-#                             register them on GitHub (once per YubiKey)
+#                             create signing keys on the inserted YubiKey,
+#                             register them on GitHub, let a touch approve
+#                             sudo on this machine, and turn off OTP typing;
+#                             safe to rerun
 #   yubikey-signing sign [R]  sign the latest commit (jj: revision R) with the
 #                             PIN key; reads the PIN from the terminal, or from
 #                             the file in YUBIKEY_SIGNING_PIN_FILE (deleted
@@ -28,6 +30,10 @@ allowed_signers="$ssh_dir/allowed_signers"
 key_prefix="$ssh_dir/id_ed25519_sk_yk"
 pin_app="ssh:git-signing"
 daily_app="ssh:git-signing-daily"
+# sudo's pam_u2f reads ~/.config/Yubico/u2f_keys: one "user:cred:cred" line.
+# Each YubiKey's credential is kept in u2f_keys.d/<serial> to rebuild it.
+u2f_dir="$HOME/.config/Yubico"
+u2f_origin="pam://yubikey-signing"
 
 die() {
   printf 'yubikey-signing: %s\n' "$*" >&2
@@ -69,6 +75,17 @@ register_on_github() {
   fi
 }
 
+register_for_sudo() {
+  local serial=$1 cred="$u2f_dir/u2f_keys.d/$1"
+  [[ -f $cred ]] && return 0
+  mkdir -p "$u2f_dir/u2f_keys.d"
+  say "Letting YubiKey $serial approve sudo. Enter the PIN if asked, then touch the key."
+  pamu2fcfg -n -o "$u2f_origin" >"$u2f_dir/.$serial.tmp"
+  mv "$u2f_dir/.$serial.tmp" "$cred"
+  { id -un; cat "$u2f_dir/u2f_keys.d/"*; } | tr -d '\n' >"$u2f_dir/u2f_keys"
+  echo >>"$u2f_dir/u2f_keys"
+}
+
 cmd_enroll() {
   local serial pin_key daily
   serial=$(inserted_serial)
@@ -101,6 +118,12 @@ cmd_enroll() {
   if [[ -f $daily ]]; then
     trust_locally "$daily.pub"
     register_on_github "$daily.pub" "YubiKey $serial signing (touch)"
+  fi
+  register_for_sudo "$serial"
+  # Last: this restarts the YubiKey.
+  if ykman --device "$serial" config usb --list | grep -qx 'Yubico OTP'; then
+    ykman --device "$serial" config usb --disable OTP --force >/dev/null
+    say "Turned off one-time-code typing on YubiKey $serial."
   fi
   say "Done. Enroll your backup YubiKey too (--pin-only is enough for a spare)."
 }
@@ -269,8 +292,9 @@ keygen)
   cat <<'EOF'
 usage: yubikey-signing <command>
 
-  enroll [--pin-only]  create signing keys on the inserted YubiKey and add
-                       them to GitHub; --pin-only skips the touch key
+  enroll [--pin-only]  set up the inserted YubiKey: signing keys on GitHub,
+                       sudo by touch, no OTP typing; --pin-only skips the
+                       touch key; safe to rerun
   sign [REV]           sign your latest commit with the PIN key (PIN from the
                        terminal, or the file named by YUBIKEY_SIGNING_PIN_FILE)
   restore              set up an already-enrolled YubiKey on a new machine

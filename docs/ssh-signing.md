@@ -80,7 +80,7 @@ new GitHub signing keys.
 
 | Command | What it does |
 | --- | --- |
-| `yubikey-signing enroll [--pin-only]` | Sets a FIDO2 PIN if missing, creates the keys, and registers them on GitHub. Run once per YubiKey, including the backup. |
+| `yubikey-signing enroll [--pin-only]` | Sets a FIDO2 PIN if missing, creates the keys, registers them on GitHub, lets a touch approve sudo on this machine, and turns off one-time-code typing over USB. Run once per YubiKey, including the backup; rerunning only does the missing steps. |
 | `yubikey-signing sign [REV]` | Signs the latest commit with the PIN key. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the PIN signature. git: `commit --amend --only`, so staged changes stay out. Asks for the PIN on the terminal, then says when to touch the key. |
 | `yubikey-signing restore` | Recreates the handles from the YubiKey on a new machine. |
 | `yubikey-signing keygen ...` | `ssh-keygen` drop-in used as git's and jj's signing program. |
@@ -133,6 +133,26 @@ RSA-4096 hedge. They prove someone held an enrolled key (and, for the PIN
 key, knew its PIN). They don't prove which machine signed. macOS's
 `/usr/bin/ssh-keygen` can't use security keys (`No FIDO SecurityKeyProvider
 specified`), so the module uses Nix's OpenSSH.
+
+### sudo with a YubiKey touch
+
+On suremac, nix-darwin adds Yubico's `pam_u2f` to `/etc/pam.d/sudo_local`
+as `sufficient`, so touching an enrolled YubiKey replaces the sudo password.
+With no key registered, sudo asks for the password as usual (`nouserok`).
+`enroll` registers each YubiKey with `pamu2fcfg -o pam://yubikey-signing`,
+keeps its line in `~/.config/Yubico/u2f_keys.d/<serial>`, and rebuilds
+`~/.config/Yubico/u2f_keys` from those. The registration is per machine:
+on a new machine, run `restore`, then `enroll` again.
+
+A blinking key can now mean sudo, not just signing, so only touch it when
+you started something that needs it. An agent's `sudo` waits for a touch
+the same way.
+
+Before the first switch with this, keep a root shell open (`sudo -s`) in
+another terminal in case the PAM line fails to load.
+
+`enroll` also runs `ykman config usb --disable OTP`, so a stray touch no
+longer types a one-time code. NFC still offers it.
 
 ### Backup YubiKey and a stolen laptop
 

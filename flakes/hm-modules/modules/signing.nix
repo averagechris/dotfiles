@@ -28,7 +28,7 @@
 
   yubikeySigning = pkgs.writeShellApplication {
     name = "yubikey-signing";
-    runtimeInputs = [pkgs.yubikey-manager];
+    runtimeInputs = [pkgs.yubikey-manager pkgs.pam_u2f];
     runtimeEnv.YUBIKEY_SIGNING_SSH_KEYGEN = sshKeygen;
     text = builtins.readFile ./yubikey-signing.sh;
   };

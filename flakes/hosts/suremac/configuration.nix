@@ -436,6 +436,11 @@ in {
     stateVersion = 4;
   };
 
+  # A touch on a YubiKey registered by `yubikey-signing enroll` replaces the
+  # sudo password. With none registered or inserted, sudo asks for the
+  # password as usual (nouserok returns PAM_IGNORE).
+  security.pam.services.sudo_local.text = "auth       sufficient     ${pkgs.pam_u2f}/lib/security/pam_u2f.so cue nouserok origin=pam://yubikey-signing";
+
   users.groups.wheel.members = ["chris"];
   users.users.chris = {
     name = "chris";
