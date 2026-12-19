@@ -92,6 +92,17 @@ cmd_enroll() {
   pin_key="$key_prefix$serial"
   daily="$key_prefix${serial}_daily"
 
+  # First: a touch with OTP on types a code plus Enter, which would land in
+  # the PIN prompt below as a wrong PIN. This restarts the YubiKey.
+  if ykman --device "$serial" config usb --list | grep -qx 'Yubico OTP'; then
+    ykman --device "$serial" config usb --disable OTP --force >/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      ykman --device "$serial" info >/dev/null 2>&1 && break
+      sleep 1
+    done
+    say "Turned off one-time-code typing on YubiKey $serial."
+  fi
+
   if ykman --device "$serial" fido info 2>/dev/null | grep -qi 'pin:.*not set'; then
     say "This YubiKey has no PIN yet. Pick one (at least 6 characters)."
     say "Sites that use this key for sign-in will ask for this PIN too."
@@ -101,13 +112,13 @@ cmd_enroll() {
   mkdir -p "$ssh_dir"
   chmod 700 "$ssh_dir"
   if [[ ! -f $pin_key ]]; then
-    say "Creating the PIN key. Enter the YubiKey PIN, then touch the key."
+    say "Creating the PIN key. Type the YubiKey PIN, then touch the key when it blinks."
     "$ssh_keygen" -t ed25519-sk -O resident -O verify-required \
       -O application="$pin_app" -N "" \
       -C "$(user_email) yubikey $serial pin" -f "$pin_key"
   fi
   if [[ ${1:-} != --pin-only && ! -f $daily ]]; then
-    say "Creating the touch key. Enter the YubiKey PIN, then touch the key."
+    say "Creating the touch key. Type the YubiKey PIN, then touch the key when it blinks."
     "$ssh_keygen" -t ed25519-sk -O resident \
       -O application="$daily_app" -N "" \
       -C "$(user_email) yubikey $serial daily" -f "$daily"
@@ -120,11 +131,6 @@ cmd_enroll() {
     register_on_github "$daily.pub" "YubiKey $serial signing (touch)"
   fi
   register_for_sudo "$serial"
-  # Last: this restarts the YubiKey.
-  if ykman --device "$serial" config usb --list | grep -qx 'Yubico OTP'; then
-    ykman --device "$serial" config usb --disable OTP --force >/dev/null
-    say "Turned off one-time-code typing on YubiKey $serial."
-  fi
   say "Done. Enroll your backup YubiKey too (--pin-only is enough for a spare)."
 }
 
