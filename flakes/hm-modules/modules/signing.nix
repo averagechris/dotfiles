@@ -29,11 +29,7 @@
   yubikeySigning = pkgs.writeShellApplication {
     name = "yubikey-signing";
     runtimeInputs = [pkgs.yubikey-manager];
-    runtimeEnv = {
-      YUBIKEY_SIGNING_SSH_KEYGEN = sshKeygen;
-      # This setup signs every interactive commit with the touch-only key.
-      YUBIKEY_SIGNING_DAILY = "1";
-    };
+    runtimeEnv.YUBIKEY_SIGNING_SSH_KEYGEN = sshKeygen;
     text = builtins.readFile ./yubikey-signing.sh;
   };
 

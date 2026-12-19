@@ -58,17 +58,17 @@ knew its PIN, which a reviewer or CI check can require. On suremac, every
 interactive commit also signs with the YubiKey while one is plugged in.
 
 `dotfiles.signing.yubikey.enable` (on for suremac) installs `ykman` and
-`yubikey-signing` (`flakes/hm-modules/modules/yubikey-signing.sh`). The same
-script works without Nix after `brew install openssh ykman gh`.
+`yubikey-signing` (`flakes/hm-modules/modules/yubikey-signing.sh`). The script
+assumes this module: it gets `ssh-keygen` from Nix's OpenSSH and expects `gh`
+on PATH.
 
-`enroll` creates one resident `ed25519-sk` key per YubiKey, the PIN key.
-`enroll --daily` (the default under Nix, via `YUBIKEY_SIGNING_DAILY=1`) adds a
-touch-only daily key. Both are registered on GitHub as signing keys:
+`enroll` creates two resident `ed25519-sk` keys per YubiKey, or only the PIN
+key with `--pin-only`. Both are registered on GitHub as signing keys:
 
 | Key | Unlock | Used for | File |
 | --- | --- | --- | --- |
 | PIN (`ssh:git-signing`, `verify-required`) | PIN + touch | `yubikey-signing sign` on commits that need a PIN-verified signature | `~/.ssh/id_ed25519_sk_yk<serial>` |
-| Touch (`ssh:git-signing-daily`, opt-in) | Touch | Every interactive commit while plugged in | `~/.ssh/id_ed25519_sk_yk<serial>_daily` |
+| Touch (`ssh:git-signing-daily`) | Touch | Every interactive commit while plugged in | `~/.ssh/id_ed25519_sk_yk<serial>_daily` |
 
 GitHub marks all of these, and the software key, as plain "Verified". To tell
 them apart, a verifier must parse the raw SSH signature and require an
@@ -80,10 +80,9 @@ new GitHub signing keys.
 
 | Command | What it does |
 | --- | --- |
-| `yubikey-signing enroll [--daily]` | Sets a FIDO2 PIN if missing, creates the keys, and registers them on GitHub. Run once per YubiKey, including the backup. |
+| `yubikey-signing enroll [--pin-only]` | Sets a FIDO2 PIN if missing, creates the keys, and registers them on GitHub. Run once per YubiKey, including the backup. |
 | `yubikey-signing sign [REV]` | Signs the latest commit with the PIN key. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the PIN signature. git: `commit --amend --only`, so staged changes stay out. |
 | `yubikey-signing restore` | Recreates the handles from the YubiKey on a new machine. |
-| `yubikey-signing status` | Lists enrolled keys and whether GitHub has them. |
 | `yubikey-signing keygen ...` | `ssh-keygen` drop-in used as git's and jj's signing program. |
 
 ### Automatic YubiKey signing
@@ -115,14 +114,14 @@ Home Manager activation adds every `~/.ssh/id_ed25519_sk_yk*.pub` to
 FIDO2 keys only support Ed25519 and P-256, so YubiKey signatures don't get the
 RSA-4096 hedge. They prove someone held an enrolled key (and, for the PIN
 key, knew its PIN). They don't prove which machine signed. macOS's
-`/usr/bin/ssh-keygen` fails with `No FIDO SecurityKeyProvider specified`, so
-the script refuses it.
+`/usr/bin/ssh-keygen` can't use security keys (`No FIDO SecurityKeyProvider
+specified`), so the module uses Nix's OpenSSH.
 
 ### Backup YubiKey and a stolen laptop
 
 Keep one enrolled YubiKey away from the laptop, for example at home. Enroll it
-while you have it in hand. The touch-only key is optional on a backup, so
-under Nix use `YUBIKEY_SIGNING_DAILY=0 yubikey-signing enroll`. Also register it
+while you have it in hand. A backup only needs the PIN key:
+`yubikey-signing enroll --pin-only`. Also register it
 as a security key or MFA device everywhere the main YubiKey is one, or it
 can't get you back in.
 
