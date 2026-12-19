@@ -151,8 +151,9 @@ the same way.
 Before the first switch with this, keep a root shell open (`sudo -s`) in
 another terminal in case the PAM line fails to load.
 
-`enroll` also runs `ykman config usb --disable OTP`, so a stray touch no
-longer types a one-time code. NFC still offers it.
+`enroll` starts with `ykman config usb --disable OTP`, so a stray touch no
+longer types a one-time code. Left on, a touch before the PIN prompt types the
+code and Enter into it, which counts as a wrong PIN. NFC still offers it.
 
 ### Backup YubiKey and a stolen laptop
 
