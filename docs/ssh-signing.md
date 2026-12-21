@@ -140,8 +140,11 @@ no attestation. To move a YubiKey to the single key:
    replaces the old PIN key on the YubiKey.
 2. Delete the old files: `rm ~/.ssh/id_ed25519_sk_yk<serial>{,.pub,_daily,_daily.pub}`.
 3. Remove the old keys from GitHub (Settings → SSH and GPG keys) and from any
-   allowlist. Optionally free the old touch key's slot with
-   `ykman fido credentials delete ssh:git-signing-daily`.
+   allowlist. Optionally free the old touch key's slot: run
+   `ykman fido credentials list`, copy the Credential ID on the
+   `ssh:git-signing-daily` row, and pass it to
+   `ykman fido credentials delete`. ykman matches only credential IDs, so
+   the application name finds nothing.
 4. Switch Home Manager so `allowed_signers` drops the old keys.
 
 ### sudo with a YubiKey touch
