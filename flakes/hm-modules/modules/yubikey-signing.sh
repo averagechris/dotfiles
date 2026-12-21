@@ -51,6 +51,10 @@ inserted_serial() {
   printf '%s\n' "$serials"
 }
 
+otp_enabled() {
+  grep -qx 'Yubico OTP' <<<"$(ykman --device "$1" config usb --list)"
+}
+
 user_email() {
   git config --get user.email || die "set user.email in git first"
 }
@@ -66,7 +70,7 @@ trust_locally() {
 
 register_on_github() {
   local pub=$1 title=$2
-  if gh api --paginate /user/ssh_signing_keys --jq '.[].key' 2>/dev/null | grep -qF "$(cut -d' ' -f2 "$pub")"; then
+  if grep -qF "$(cut -d' ' -f2 "$pub")" <<<"$(gh api --paginate /user/ssh_signing_keys --jq '.[].key' 2>/dev/null)"; then
     say "GitHub already has \"$title\"."
   elif gh ssh-key add "$pub" --type signing --title "$title"; then
     say "Registered \"$title\" on GitHub."
@@ -94,16 +98,19 @@ cmd_enroll() {
 
   # First: a touch with OTP on types a code plus Enter, which would land in
   # the PIN prompt below as a wrong PIN. This restarts the YubiKey.
-  if ykman --device "$serial" config usb --list | grep -qx 'Yubico OTP'; then
+  # Checks read ykman's output before grepping it: under pipefail, grep -q
+  # exiting on an early match breaks the pipe and the match reads as a miss.
+  if otp_enabled "$serial"; then
     ykman --device "$serial" config usb --disable OTP --force >/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       ykman --device "$serial" info >/dev/null 2>&1 && break
       sleep 1
     done
+    otp_enabled "$serial" && die "OTP typing is still on. Replug YubiKey $serial and enroll again."
     say "Turned off one-time-code typing on YubiKey $serial."
   fi
 
-  if ykman --device "$serial" fido info 2>/dev/null | grep -qi 'pin:.*not set'; then
+  if grep -qi 'pin:.*not set' <<<"$(ykman --device "$serial" fido info 2>/dev/null)"; then
     say "This YubiKey has no PIN yet. Pick one (at least 6 characters)."
     say "Sites that use this key for sign-in will ask for this PIN too."
     ykman --device "$serial" fido access change-pin
