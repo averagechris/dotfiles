@@ -1,35 +1,33 @@
 #!/usr/bin/env bash
-# yubikey-signing: sign git commits with a YubiKey. Packaged by signing.nix,
-# which puts ykman on PATH and sets YUBIKEY_SIGNING_SSH_KEYGEN.
+# yubikey-signing: sign git commits with a YubiKey touch. Packaged by
+# signing.nix, which puts ykman on PATH and sets YUBIKEY_SIGNING_SSH_KEYGEN.
 #
-#   yubikey-signing enroll [--pin-only]
-#                             create signing keys on the inserted YubiKey,
-#                             register them on GitHub, let a touch approve
-#                             sudo on this machine, and turn off OTP typing;
-#                             safe to rerun
+#   yubikey-signing enroll    create the signing key on the inserted YubiKey,
+#                             register it on GitHub, let a touch approve sudo
+#                             on this machine, and turn off OTP typing; safe
+#                             to rerun
 #   yubikey-signing sign [R]  sign the latest commit (jj: revision R) with the
-#                             PIN key; reads the PIN from the terminal, or from
-#                             the file in YUBIKEY_SIGNING_PIN_FILE (deleted
-#                             once read), so an agent can sign for a human
-#   yubikey-signing restore   recreate this machine's key files from the
+#                             YubiKey; a human touches the key, so an agent
+#                             can run it
+#   yubikey-signing restore   recreate this machine's key file from the
 #                             inserted YubiKey (new laptop, wiped ~/.ssh)
 #   yubikey-signing keygen …  ssh-keygen drop-in for git's and jj's signing
-#                             program: signs with the touch key when an
-#                             enrolled YubiKey is inserted and a human is at
-#                             the terminal, otherwise with the usual key
+#                             program: signs with the YubiKey when an enrolled
+#                             one is inserted and a human is at the terminal,
+#                             otherwise with the usual key
 #
-# Each YubiKey holds up to two resident ed25519-sk keys:
-#   PIN (application ssh:git-signing): PIN + touch, for sensitive commits
-#   touch (application ssh:git-signing-daily): touch only, used by keygen
-# The files in ~/.ssh are only handles: signing needs the physical key.
+# Each YubiKey holds one resident ed25519-sk key (application ssh:git-signing)
+# that signs with a touch. The file in ~/.ssh is only a handle: signing needs
+# the physical key. Enrollment also saves a FIDO attestation and its
+# challenge next to it, which an allowlist can use to check the key is
+# genuine.
 set -euo pipefail
 
 ssh_keygen=${YUBIKEY_SIGNING_SSH_KEYGEN:?set by the Nix wrapper}
 ssh_dir="$HOME/.ssh"
 allowed_signers="$ssh_dir/allowed_signers"
-key_prefix="$ssh_dir/id_ed25519_sk_yk"
-pin_app="ssh:git-signing"
-daily_app="ssh:git-signing-daily"
+key_prefix="$ssh_dir/id_ed25519_sk_yk_"
+app="ssh:git-signing"
 # sudo's pam_u2f reads ~/.config/Yubico/u2f_keys: one "user:cred:cred" line.
 # Each YubiKey's credential is kept in u2f_keys.d/<serial> to rebuild it.
 u2f_dir="$HOME/.config/Yubico"
@@ -65,8 +63,9 @@ trust_locally() {
 }
 
 register_on_github() {
-  local pub=$1 title=$2
-  if gh api --paginate /user/ssh_signing_keys --jq '.[].key' 2>/dev/null | grep -qF "$(cut -d' ' -f2 "$pub")"; then
+  local pub=$1 title=$2 keys
+  keys=$(gh api --paginate /user/ssh_signing_keys --jq '.[].key' 2>/dev/null || true)
+  if grep -qF "$(cut -d' ' -f2 "$pub")" <<<"$keys"; then
     say "GitHub already has \"$title\"."
   elif gh ssh-key add "$pub" --type signing --title "$title"; then
     say "Registered \"$title\" on GitHub."
@@ -87,100 +86,82 @@ register_for_sudo() {
 }
 
 cmd_enroll() {
-  local serial pin_key daily
+  local serial key apps fido replug
   serial=$(inserted_serial)
-  pin_key="$key_prefix$serial"
-  daily="$key_prefix${serial}_daily"
+  key="$key_prefix$serial"
+  replug="Unplug YubiKey $serial, plug it back in and enroll again."
 
   # First: a touch with OTP on types a code plus Enter, which would land in
-  # the PIN prompt below as a wrong PIN. This restarts the YubiKey.
-  if ykman --device "$serial" config usb --list | grep -qx 'Yubico OTP'; then
+  # the PIN prompt below as a wrong PIN. Disabling it restarts the YubiKey.
+  # ykman's output is saved before grep reads it: piping into grep -q can
+  # hide a match under pipefail, and a failed ykman inside an if reads as
+  # "no".
+  apps=$(ykman --device "$serial" config usb --list) || die "$replug"
+  if grep -qx 'Yubico OTP' <<<"$apps"; then
     ykman --device "$serial" config usb --disable OTP --force >/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do
-      ykman --device "$serial" info >/dev/null 2>&1 && break
       sleep 1
+      ykman --device "$serial" fido info >/dev/null 2>&1 && break
     done
+    apps=$(ykman --device "$serial" config usb --list) || die "$replug"
+    if grep -qx 'Yubico OTP' <<<"$apps"; then die "OTP typing is still on. $replug"; fi
     say "Turned off one-time-code typing on YubiKey $serial."
   fi
 
-  if ykman --device "$serial" fido info 2>/dev/null | grep -qi 'pin:.*not set'; then
-    say "This YubiKey has no PIN yet. Pick one (at least 6 characters)."
-    say "Sites that use this key for sign-in will ask for this PIN too."
+  fido=$(ykman --device "$serial" fido info) || die "$replug"
+  if grep -qi 'pin:.*not set' <<<"$fido"; then
+    say "This YubiKey has no PIN yet. Pick one: 6 to 10 letters and numbers."
+    say "Creating keys and signing in to sites ask for it. Signing commits doesn't."
     ykman --device "$serial" fido access change-pin
   fi
 
   mkdir -p "$ssh_dir"
   chmod 700 "$ssh_dir"
-  if [[ ! -f $pin_key ]]; then
-    say "Creating the PIN key. Type the YubiKey PIN, then touch the key when it blinks."
-    "$ssh_keygen" -t ed25519-sk -O resident -O verify-required \
-      -O application="$pin_app" -N "" \
-      -C "$(user_email) yubikey $serial pin" -f "$pin_key"
-  fi
-  if [[ ${1:-} != --pin-only && ! -f $daily ]]; then
-    say "Creating the touch key. Type the YubiKey PIN, then touch the key when it blinks."
-    "$ssh_keygen" -t ed25519-sk -O resident \
-      -O application="$daily_app" -N "" \
-      -C "$(user_email) yubikey $serial daily" -f "$daily"
+  if [[ ! -f $key ]]; then
+    say "Creating the signing key. Type the YubiKey PIN, then touch the key when it blinks."
+    say "If ssh-keygen offers to overwrite an existing $app key, answer y only to replace an older setup's key on this YubiKey."
+    head -c 32 /dev/urandom >"$key.challenge"
+    "$ssh_keygen" -t ed25519-sk -O resident -O application="$app" -N "" \
+      -O challenge="$key.challenge" -O write-attestation="$key.attestation" \
+      -C "$(user_email) yubikey $serial" -f "$key"
   fi
 
-  trust_locally "$pin_key.pub"
-  register_on_github "$pin_key.pub" "YubiKey $serial signing (PIN)"
-  if [[ -f $daily ]]; then
-    trust_locally "$daily.pub"
-    register_on_github "$daily.pub" "YubiKey $serial signing (touch)"
-  fi
+  trust_locally "$key.pub"
+  register_on_github "$key.pub" "YubiKey $serial signing"
   register_for_sudo "$serial"
-  say "Done. Enroll your backup YubiKey too (--pin-only is enough for a spare)."
+  say "Done. Enroll your backup YubiKey too."
 }
 
 # Global so the EXIT trap still sees it: ssh-keygen -K downloads every ssh:
 # resident key on the YubiKey, and the unused ones must not stay on disk.
 restore_tmp=""
 cmd_restore() {
-  local serial found name file
+  local serial found key
   serial=$(inserted_serial)
+  key="$key_prefix$serial"
+  [[ ! -f $key ]] || die "$key already exists; leaving it."
   restore_tmp=$(mktemp -d)
   trap 'rm -rf "$restore_tmp"' EXIT
-  say "Enter the YubiKey PIN to read its signing keys."
+  say "Enter the YubiKey PIN to read its signing key."
   (cd "$restore_tmp" && "$ssh_keygen" -K -N "")
+  found=$(find "$restore_tmp" \( -name "id_ed25519_sk_rk_${app#ssh:}" -o -name "id_ed25519_sk_rk_${app#ssh:}_*" \) ! -name '*.pub' | head -n1)
+  [[ -n $found ]] || die "YubiKey $serial has no signing key. Run: yubikey-signing enroll"
   mkdir -p "$ssh_dir"
   chmod 700 "$ssh_dir"
-  for name in git-signing git-signing-daily; do
-    file="$key_prefix$serial"
-    [[ $name == git-signing ]] || file="${file}_daily"
-    found=$(find "$restore_tmp" \( -name "id_ed25519_sk_rk_$name" -o -name "id_ed25519_sk_rk_${name}_*" \) ! -name '*.pub' | head -n1)
-    if [[ -z $found ]]; then
-      [[ $name == git-signing ]] || continue
-      die "YubiKey $serial has no signing key. Run: yubikey-signing enroll"
-    fi
-    if [[ -f $file ]]; then
-      say "$file already exists; leaving it."
-      continue
-    fi
-    mv "$found" "$file"
-    mv "$found.pub" "$file.pub"
-    chmod 600 "$file"
-    trust_locally "$file.pub"
-  done
+  mv "$found" "$key"
+  mv "$found.pub" "$key.pub"
+  chmod 600 "$key"
+  trust_locally "$key.pub"
   say "Restored YubiKey $serial."
 }
 
 cmd_sign() {
   local serial key rev=${1:-}
-  # Unset SSH_AUTH_SOCK: ssh-keygen prefers an agent holding the key, which
-  # would skip the PIN prompt below.
-  local ask=(env -u SSH_AUTH_SOCK YUBIKEY_SIGNING_ASKPASS=1 SSH_ASKPASS="$0" SSH_ASKPASS_REQUIRE=force)
-  # Check for a PIN source before touching any commits.
-  if [[ -n ${YUBIKEY_SIGNING_PIN_FILE:-} ]]; then
-    trap 'rm -f -- "$YUBIKEY_SIGNING_PIN_FILE"' EXIT
-    [[ -s $YUBIKEY_SIGNING_PIN_FILE ]] || die "the PIN file is missing or empty"
-  elif ! { : </dev/tty; } 2>/dev/null; then
-    die "no terminal to ask for the PIN; run this yourself or set YUBIKEY_SIGNING_PIN_FILE"
-  fi
   serial=$(inserted_serial)
   key="$key_prefix$serial"
   [[ -f $key ]] || die "YubiKey $serial isn't set up on this machine. Run: yubikey-signing enroll (new key) or restore (enrolled elsewhere)"
+  # Unset SSH_AUTH_SOCK so ssh-keygen asks the YubiKey, not an agent.
+  local direct=(env -u SSH_AUTH_SOCK)
 
   if jj root >/dev/null 2>&1; then
     if [[ -z $rev ]]; then
@@ -203,15 +184,15 @@ cmd_sign() {
         jj sign -r "((descendants($stale) & ::$rev) ~ $rev) & mine()"
       fi
     fi
-    say "Signing with YubiKey $serial."
-    "${ask[@]}" jj --config 'signing.backend="ssh"' \
+    say "Touch YubiKey $serial when it blinks."
+    "${direct[@]}" jj --config 'signing.backend="ssh"' \
       --config "signing.backends.ssh.program=\"$ssh_keygen\"" \
       sign -r "$rev" --key "$key"
     say "Signed $(jj log --no-graph -r "$rev" -T 'commit_id.short()'). Push as usual."
   elif git rev-parse --git-dir >/dev/null 2>&1; then
     [[ -z $rev ]] || die "with git, sign checks out the commit and signs HEAD; no revision argument"
-    say "Signing with YubiKey $serial."
-    "${ask[@]}" git -c gpg.format=ssh -c gpg.ssh.program="$ssh_keygen" -c user.signingKey="$key" \
+    say "Touch YubiKey $serial when it blinks."
+    "${direct[@]}" git -c gpg.format=ssh -c gpg.ssh.program="$ssh_keygen" -c user.signingKey="$key" \
       commit --amend --only --no-edit --no-verify --allow-empty -S --quiet
     say "Signed $(git rev-parse --short HEAD). Push it (git push --force-with-lease if it was already pushed)."
   else
@@ -219,19 +200,19 @@ cmd_sign() {
   fi
 }
 
-# Prints the serial of an inserted YubiKey with a touch key on this machine.
+# Prints the serial of an inserted YubiKey enrolled on this machine.
 # Quiet and fast when none is plugged in: it runs on every commit.
-daily_serial() {
-  local daily serial
-  for daily in "$key_prefix"*_daily; do
-    [[ -f $daily ]] && break
+enrolled_serial() {
+  local pub serial
+  for pub in "$key_prefix"*.pub; do
+    [[ -f $pub ]] && break
   done
-  [[ -f $daily ]] || return 1
+  [[ -f $pub ]] || return 1
   if [[ -x /usr/sbin/ioreg ]]; then
     [[ $(/usr/sbin/ioreg -p IOUSB -w0 2>/dev/null) == *YubiKey* ]] || return 1
   fi
   for serial in $(ykman list --serials 2>/dev/null); do
-    if [[ -f "$key_prefix${serial}_daily" ]]; then
+    if [[ -f "$key_prefix$serial" ]]; then
       printf '%s\n' "$serial"
       return 0
     fi
@@ -253,11 +234,11 @@ cmd_keygen() {
   for ((i = 0; i + 1 < ${#args[@]}; i++)); do
     [[ ${args[i]} == -Y && ${args[i + 1]} == sign ]] && signing=yes
   done
-  if [[ $signing == yes ]] && human_at_terminal && serial=$(daily_serial); then
+  if [[ $signing == yes ]] && human_at_terminal && serial=$(enrolled_serial); then
     for ((i = 0; i + 1 < ${#args[@]}; i++)); do
       # Leave explicit YubiKey keys (yubikey-signing sign) alone.
       if [[ ${args[i]} == -f && ${args[i + 1]} != "$key_prefix"* ]]; then
-        args[i + 1]="$key_prefix${serial}_daily"
+        args[i + 1]="$key_prefix$serial"
         # -U means "the key is in ssh-agent"; the handle file replaces that.
         local kept=() arg
         for arg in "${args[@]}"; do [[ $arg == -U ]] || kept+=("$arg"); done
@@ -270,24 +251,8 @@ cmd_keygen() {
   exec "$ssh_keygen" "${args[@]}"
 }
 
-# cmd_sign routes ssh-keygen's PIN prompt here (SSH_ASKPASS). ssh-keygen
-# waits for a touch after the PIN without saying so, so add that cue.
-if [[ ${YUBIKEY_SIGNING_ASKPASS:-} == 1 ]]; then
-  if [[ -n ${YUBIKEY_SIGNING_PIN_FILE:-} ]]; then
-    pin=$(<"$YUBIKEY_SIGNING_PIN_FILE")
-    rm -f -- "$YUBIKEY_SIGNING_PIN_FILE"
-  else
-    printf '%s' "${1:-Enter PIN: }" >/dev/tty
-    IFS= read -rs pin </dev/tty
-    printf '\nNow touch the YubiKey.\n' >/dev/tty
-  fi
-  [[ -n $pin ]] || exit 1
-  printf '%s\n' "$pin"
-  exit
-fi
-
 case ${1:-help} in
-enroll) cmd_enroll "${2:-}" ;;
+enroll) cmd_enroll ;;
 restore) cmd_restore ;;
 sign) cmd_sign "${2:-}" ;;
 keygen)
@@ -298,13 +263,11 @@ keygen)
   cat <<'EOF'
 usage: yubikey-signing <command>
 
-  enroll [--pin-only]  set up the inserted YubiKey: signing keys on GitHub,
-                       sudo by touch, no OTP typing; --pin-only skips the
-                       touch key; safe to rerun
-  sign [REV]           sign your latest commit with the PIN key (PIN from the
-                       terminal, or the file named by YUBIKEY_SIGNING_PIN_FILE)
-  restore              set up an already-enrolled YubiKey on a new machine
-  keygen ...           ssh-keygen drop-in that prefers an inserted YubiKey
+  enroll      set up the inserted YubiKey: signing key on GitHub, sudo by
+              touch, no OTP typing; safe to rerun
+  sign [REV]  sign your latest commit with the YubiKey (touch to approve)
+  restore     set up an already-enrolled YubiKey on a new machine
+  keygen ...  ssh-keygen drop-in that prefers an inserted YubiKey
 EOF
   ;;
 esac

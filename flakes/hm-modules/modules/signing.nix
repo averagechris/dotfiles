@@ -9,8 +9,8 @@
 # (Ed25519/P-256) until GitHub accepts post-quantum SSH signing keys.
 #
 # `dotfiles.signing.yubikey.enable` adds `yubikey-signing` (see
-# docs/ssh-signing.md). Interactive commits sign with an inserted YubiKey's
-# touch-only key; agents and unplugged sessions keep the software key above.
+# docs/ssh-signing.md). Interactive commits sign with an inserted YubiKey
+# (a touch approves); agents and unplugged sessions keep the software key.
 # jj then signs on push instead of on every rewrite, so a touch is only
 # needed per pushed commit.
 {
@@ -54,8 +54,8 @@ in {
   config = lib.mkIf cfg.enable {
     home.packages = lib.optionals cfg.yubikey.enable [yubikeySigning pkgs.yubikey-manager];
 
-    # Teaches agents to sign with the PIN key when asked; the user enters
-    # the PIN in a private prompt and touches the key.
+    # Teaches agents to sign with the YubiKey when asked; the user touches
+    # the key to approve.
     dotfiles.agentSkills.yubikey-signing = lib.mkIf cfg.yubikey.enable {
       source = ./yubikey-signing-skill;
       targets = ["opencode" "codex" "claude-code"];
@@ -111,7 +111,7 @@ in {
       fi
       # Trust this machine's key and any YubiKeys enrolled by yubikey-signing.
       signers=""
-      for pub in ${keyPath}.pub ${home}/.ssh/id_ed25519_sk_yk*.pub; do
+      for pub in ${keyPath}.pub ${home}/.ssh/id_ed25519_sk_yk_*.pub; do
         if [[ -f $pub ]]; then
           signers+="${lib.concatStringsSep "," cfg.emails} $(cat "$pub")"$'\n'
         fi
