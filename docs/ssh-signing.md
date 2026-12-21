@@ -52,64 +52,59 @@ re-activate, and register the new public key.
 
 ## YubiKey signing
 
-A YubiKey can hold SSH signing keys that need a touch, or a PIN and a touch.
-That gives sensitive changes a signature that proves someone held the key and
-knew its PIN, which a reviewer or CI check can require. On suremac, every
-interactive commit also signs with the YubiKey while one is plugged in.
+A YubiKey can hold an SSH signing key that needs a touch for every
+signature. That gives a change a signature proving someone held the key,
+which a reviewer or CI check can require. On suremac, every interactive
+commit also signs with the YubiKey while one is plugged in.
 
 `dotfiles.signing.yubikey.enable` (on for suremac) installs `ykman` and
 `yubikey-signing` (`flakes/hm-modules/modules/yubikey-signing.sh`). The script
 assumes this module: it gets `ssh-keygen` from Nix's OpenSSH and expects `gh`
 on PATH.
 
-`enroll` creates two resident `ed25519-sk` keys per YubiKey, or only the PIN
-key with `--pin-only`. Both are registered on GitHub as signing keys:
+`enroll` creates one resident `ed25519-sk` key per YubiKey (application
+`ssh:git-signing`, touch only) at `~/.ssh/id_ed25519_sk_yk_<serial>` and
+registers it on GitHub as a signing key. Creating the key needs the YubiKey's
+FIDO2 PIN; signing with it needs only a touch.
 
-| Key | Unlock | Used for | File |
-| --- | --- | --- | --- |
-| PIN (`ssh:git-signing`, `verify-required`) | PIN + touch | `yubikey-signing sign` on commits that need a PIN-verified signature | `~/.ssh/id_ed25519_sk_yk<serial>` |
-| Touch (`ssh:git-signing-daily`) | Touch | Every interactive commit while plugged in | `~/.ssh/id_ed25519_sk_yk<serial>_daily` |
+`enroll` also saves `id_ed25519_sk_yk_<serial>.attestation` and `.challenge`.
+The attestation is the YubiKey's certificate that the key was made on genuine
+hardware; it can only be captured when the key is created. An allowlist of
+signing keys can require it. It proves a genuine YubiKey, not which unit, and
+it contains the key's credential ID, so treat a lost YubiKey as usable for
+signing until its key is off every allowlist.
 
-GitHub marks all of these, and the software key, as plain "Verified". To tell
-them apart, a verifier must parse the raw SSH signature and require an
-`sk-ssh-ed25519@openssh.com` key with the user-verified flag (`0x04`), which
-only the PIN key sets. Security keys carry no hardware attestation, so
-malware holding a `gh` token with `admin:ssh_signing_key` could register a
-software key that claims those flags, so a verifier should also watch for
-new GitHub signing keys.
+GitHub marks the YubiKey key and the software key as plain "Verified". To tell
+them apart, a verifier must check the raw SSH signature against a list of
+known `sk-ssh-ed25519@openssh.com` keys and require the user-present flag
+(`0x01`). Anyone holding a `gh` token with `admin:ssh_signing_key` can add a
+software key to GitHub, so a verifier shouldn't trust GitHub's key list.
 
 | Command | What it does |
 | --- | --- |
-| `yubikey-signing enroll [--pin-only]` | Sets a FIDO2 PIN if missing, creates the keys, registers them on GitHub, lets a touch approve sudo on this machine, and turns off one-time-code typing over USB. Run once per YubiKey, including the backup; rerunning only does the missing steps. |
-| `yubikey-signing sign [REV]` | Signs the latest commit with the PIN key. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the PIN signature. git: `commit --amend --only`, so staged changes stay out. Asks for the PIN on the terminal, then says when to touch the key. |
-| `yubikey-signing restore` | Recreates the handles from the YubiKey on a new machine. |
+| `yubikey-signing enroll` | Sets a FIDO2 PIN if missing, creates the key with its attestation, registers it on GitHub, lets a touch approve sudo on this machine, and turns off one-time-code typing over USB. Run once per YubiKey, including the backup; rerunning only does the missing steps. |
+| `yubikey-signing sign [REV]` | Signs the latest commit with the YubiKey. jj: `@-` when `@` is empty, else `@`, or `REV`; unsigned earlier commits are signed with the usual key first so the push can't rebase away the YubiKey signature. git: `commit --amend --only`, so staged changes stay out. Says when to touch the key. |
+| `yubikey-signing restore` | Recreates the key file from the YubiKey on a new machine. |
 | `yubikey-signing keygen ...` | `ssh-keygen` drop-in used as git's and jj's signing program. |
 
 ### Signing from an agent
 
 The module installs a `yubikey-signing` agent skill for OpenCode, Codex, and
-Claude Code. Asked to sign a commit with the YubiKey, the agent collects the
-PIN through a private secret prompt that writes it to a file (T3 Code's
-`request_secret` with file delivery), then runs
-`YUBIKEY_SIGNING_PIN_FILE=<file> yubikey-signing sign`. The PIN never enters
-the chat; the user still touches the key. Without such a prompt, the agent
-asks the user to run `yubikey-signing sign` themselves.
-
-`sign` feeds the PIN to `ssh-keygen` through `SSH_ASKPASS`, so it never
-falls back to reading stdin. It deletes the PIN file once read and on exit,
-since the secret prompt may keep it for a day. With no terminal and no PIN
-file, it stops before changing any commit. It also unsets `SSH_AUTH_SOCK` so
-an agent-held key can't skip the PIN. The agent process can read the PIN
-file, so the touch is the real gate: check the commit ID in the prompt.
+Claude Code. Asked to sign a commit with the YubiKey, the agent names the
+commit, runs `yubikey-signing sign`, and the user touches the key. `sign`
+unsets `SSH_AUTH_SOCK` so ssh-keygen talks to the YubiKey rather than an
+agent. The touch is the only gate, so check the commit ID the agent names
+before touching.
 
 ### Automatic YubiKey signing
 
 With the option on, `gpg.ssh.program` and jj's
 `signing.backends.ssh.program` point at `yubikey-signing keygen`. For each
-`ssh-keygen -Y sign`, it swaps in the touch key when both hold:
+`ssh-keygen -Y sign`, it swaps in the YubiKey key when both hold:
 
-- a touch key is enrolled and its YubiKey is inserted (`ioreg -p IOUSB` on
-  macOS first, so it costs about 20 ms when none is plugged in), and
+- a key is enrolled on this machine and its YubiKey is inserted
+  (`ioreg -p IOUSB` on macOS first, so it costs about 20 ms when none is
+  plugged in), and
 - the process has a terminal (`/dev/tty`) and no agent or CI marker
   (`AI_AGENT`, `AGENT`, `CLAUDECODE`, `OPENCODE`, `CODEX_THREAD_ID`,
   `CODEX_SANDBOX`, `CODEX_CI`, `CI`). Most agents have no terminal; Codex PTY
@@ -125,14 +120,29 @@ Commits stay unsigned locally until pushed. A rebase after
 tags the commit the bookmark points at after the push, and `jj tag-push`
 treats `drop` plus a sign-on-push revset as signing enabled.
 
-Home Manager activation adds every `~/.ssh/id_ed25519_sk_yk*.pub` to
+Home Manager activation adds every `~/.ssh/id_ed25519_sk_yk_*.pub` to
 `allowed_signers`, so local signature checks trust both YubiKeys.
 
 FIDO2 keys only support Ed25519 and P-256, so YubiKey signatures don't get the
-RSA-4096 hedge. They prove someone held an enrolled key (and, for the PIN
-key, knew its PIN). They don't prove which machine signed. macOS's
-`/usr/bin/ssh-keygen` can't use security keys (`No FIDO SecurityKeyProvider
-specified`), so the module uses Nix's OpenSSH.
+RSA-4096 hedge. They prove someone held an enrolled key. They don't prove
+which machine signed. macOS's `/usr/bin/ssh-keygen` can't use security keys
+(`No FIDO SecurityKeyProvider specified`), so the module uses Nix's OpenSSH.
+
+### Moving from the two-key setup
+
+Before December 21, 2026, `enroll` made two keys per YubiKey: a PIN key
+(`id_ed25519_sk_yk<serial>`, `ssh:git-signing`, `verify-required`) and a
+touch key (`id_ed25519_sk_yk<serial>_daily`, `ssh:git-signing-daily`), with
+no attestation. To move a YubiKey to the single key:
+
+1. Run `yubikey-signing enroll` with that YubiKey plugged in. When ssh-keygen
+   offers to overwrite the existing `ssh:git-signing` key, answer `y`: that
+   replaces the old PIN key on the YubiKey.
+2. Delete the old files: `rm ~/.ssh/id_ed25519_sk_yk<serial>{,.pub,_daily,_daily.pub}`.
+3. Remove the old keys from GitHub (Settings → SSH and GPG keys) and from any
+   allowlist. Optionally free the old touch key's slot with
+   `ykman fido credentials delete ssh:git-signing-daily`.
+4. Switch Home Manager so `allowed_signers` drops the old keys.
 
 ### sudo with a YubiKey touch
 
@@ -159,19 +169,18 @@ code and Enter into it, which counts as a wrong PIN. NFC still offers it.
 ### Backup YubiKey and a stolen laptop
 
 Keep one enrolled YubiKey away from the laptop, for example at home. Enroll it
-while you have it in hand. A backup only needs the PIN key:
-`yubikey-signing enroll --pin-only`. Also register it
+while you have it in hand with `yubikey-signing enroll`. Also register it
 as a security key or MFA device everywhere the main YubiKey is one, or it
 can't get you back in.
 
-If the laptop is stolen, assume the thief has the laptop's YubiKey and its
-touch-only key. The PIN key locks after 8 wrong PINs. From another machine,
-sign in with the backup and:
+If the laptop is stolen, assume the thief has the laptop's YubiKey and can
+sign with it. From another machine, sign in with the backup and:
 
-1. On GitHub, delete the lost YubiKey's signing keys, the laptop's
+1. On GitHub, delete the lost YubiKey's signing key, the laptop's
    `commit signing` and SSH keys, and its security key. Revoke the GitHub CLI
    under Settings → Applications, and sign out other sessions.
-2. Remove the lost YubiKey from every other account that uses it for MFA.
+2. Remove the lost YubiKey's key from every signing allowlist, and the
+   YubiKey from every other account that uses it for MFA.
 3. Lock or wipe the laptop remotely.
 4. On the new machine, plug in the backup and run `yubikey-signing restore`.
 
