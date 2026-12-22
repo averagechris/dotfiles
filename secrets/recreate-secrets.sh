@@ -5,8 +5,23 @@
 #   ./recreate-secrets.sh           # Interactive fzf selection
 #   ./recreate-secrets.sh --all     # Edit all secrets sequentially
 #   ./recreate-secrets.sh <secret>  # Edit a specific secret
+#
+# Set AGENIX_IDENTITY to decrypt with a specific identity instead of agenix's
+# default SSH keys, for example a post-quantum key (see docs/agenix.md):
+#   AGENIX_IDENTITY=~/.config/age/suremac-pq.key ./recreate-secrets.sh <secret>
 
 set -euo pipefail
+
+# Resolve AGENIX_IDENTITY against the caller's directory before the cd below.
+if [[ -n "${AGENIX_IDENTITY:-}" ]]; then
+    # shellcheck disable=SC2088  # matching a literal "~/" prefix
+    case "$AGENIX_IDENTITY" in
+        "~/"*) AGENIX_IDENTITY="$HOME/${AGENIX_IDENTITY#\~/}" ;;
+        /*) ;;
+        *) AGENIX_IDENTITY="$PWD/$AGENIX_IDENTITY" ;;
+    esac
+    export AGENIX_IDENTITY
+fi
 
 cd "$(dirname "$0")"
 
@@ -27,79 +42,71 @@ SECRETS=(
   "thorny/zeroclaw-env.age"
 )
 
+AGENIX_ARGS=()
+if [[ -n "${AGENIX_IDENTITY:-}" ]]; then
+    AGENIX_ARGS=(-i "$AGENIX_IDENTITY")
+fi
+
 log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Try to decrypt a secret, return empty string if it fails
-try_decrypt() {
-    local secret="$1"
-    if [[ -f "$secret" ]]; then
-        agenix -d "$secret" 2>/dev/null || true
-    fi
-}
+if ! command -v agenix >/dev/null; then
+    log_error "agenix not found. Run inside the repo devShell (direnv exec . ./recreate-secrets.sh)."
+    exit 1
+fi
+
+# Remove the active decrypted temp file on exit (including fatal SIGINT/SIGTERM)
+# while preserving Bash's wait-and-cooperative-exit behavior for editors like vim.
+tmpfile=""
+cleanup() { [[ -z "$tmpfile" ]] || rm -f "$tmpfile"; }
+trap cleanup EXIT
 
 # Edit a single secret with pre-populated content
 edit_secret() {
     local secret="$1"
-    local tmpfile
     tmpfile=$(mktemp)
-    
+
     echo -e "${BLUE}Editing:${NC} $secret"
-    
-    # Try to decrypt existing content into temp file
+
+    # Decrypt existing content. Never open an empty buffer over a secret we
+    # cannot read: saving it would replace the real value.
     if [[ -f "$secret" ]]; then
-        if try_decrypt "$secret" > "$tmpfile" 2>/dev/null && [[ -s "$tmpfile" ]]; then
-            log_info "Pre-populated with existing decrypted content"
-        else
-            : > "$tmpfile"  # Ensure empty file
-            log_warn "Could not decrypt (no matching key?) - starting with empty buffer"
+        if ! agenix -d "$secret" ${AGENIX_ARGS[@]+"${AGENIX_ARGS[@]}"} > "$tmpfile"; then
+            log_error "Could not decrypt $secret. Set AGENIX_IDENTITY to an identity that can read it."
+            return 1
         fi
+        log_info "Pre-populated with existing decrypted content"
     else
         log_info "New secret - starting with empty buffer"
     fi
-    
-    # Get original checksum
+
     local original_sum
-    original_sum=$(md5sum "$tmpfile" 2>/dev/null | cut -d' ' -f1 || echo "")
-    
-    # Open editor
-    ${EDITOR:-vim} "$tmpfile"
-    
-    # Check if content changed or is non-empty for new files
-    local new_sum
-    new_sum=$(md5sum "$tmpfile" 2>/dev/null | cut -d' ' -f1 || echo "")
-    
-    if [[ ! -s "$tmpfile" ]]; then
-        log_warn "Empty content - skipping $secret"
-        rm -f "$tmpfile"
+    original_sum=$(md5sum "$tmpfile" | cut -d' ' -f1)
+
+    # main() calls this function in an && || list, which disables set -e.
+    if ! ${EDITOR:-vim} "$tmpfile"; then
+        log_error "Editor failed; $secret is unchanged."
         return 1
     fi
-    
-    if [[ "$original_sum" == "$new_sum" ]] && [[ -f "$secret" ]]; then
+
+    if [[ ! -s "$tmpfile" ]]; then
+        log_warn "Empty content - skipping $secret"
+        return 1
+    fi
+
+    if [[ "$original_sum" == "$(md5sum "$tmpfile" | cut -d' ' -f1)" ]] && [[ -f "$secret" ]]; then
         log_info "No changes made - skipping re-encryption"
-        rm -f "$tmpfile"
         return 0
     fi
-    
-    # Encrypt the new content. agenix only accepts content through $EDITOR, so
-    # point it at a tiny editor wrapper that copies our already-edited temp file
-    # over agenix's editor target. Avoid embedding shell quotes in EDITOR: agenix
-    # splits EDITOR as a command, so literal quotes become part of the filename.
-    local editor_script
-    editor_script=$(mktemp)
-    cat > "$editor_script" <<EOF
-#!/usr/bin/env bash
-set -euo pipefail
-cp "$tmpfile" "\$1"
-EOF
-    chmod +x "$editor_script"
 
-    EDITOR="$editor_script" agenix -e "$secret"
-    rm -f "$editor_script" "$tmpfile"
-    
+    # With non-TTY stdin, agenix -e replaces the cleartext with stdin.
+    if ! agenix -e "$secret" ${AGENIX_ARGS[@]+"${AGENIX_ARGS[@]}"} < "$tmpfile"; then
+        log_error "agenix could not save $secret; it is unchanged. Check its rule and recipients in secrets.nix."
+        return 1
+    fi
+
     echo -e "${GREEN}✓${NC} Saved $secret"
-    return 0
 }
 
 # Main logic
@@ -126,7 +133,12 @@ main() {
             if [[ -f "$secret" ]]; then
                 echo "Status: EXISTS"
                 echo ""
-                if content=$(agenix -d "$secret" 2>/dev/null); then
+                if [[ -n "${AGENIX_IDENTITY:-}" ]]; then
+                    content=$(agenix -d "$secret" -i "$AGENIX_IDENTITY" 2>/dev/null)
+                else
+                    content=$(agenix -d "$secret" 2>/dev/null)
+                fi
+                if [[ $? -eq 0 ]]; then
                     echo "--- Decrypted content (first 20 lines) ---"
                     echo "$content" | head -20
                 else
@@ -171,11 +183,14 @@ main() {
     for secret in "${selected_secrets[@]}"; do
         echo "----------------------------------------"
         edit_secret "$secret" && success=$((success + 1)) || failed=$((failed + 1))
+        cleanup
+        tmpfile=""
         echo ""
     done
     
     echo "----------------------------------------"
     log_info "Done! Edited: $success, Skipped: $failed"
+    [[ $failed -eq 0 ]] || exit 1
 }
 
 main "$@"
