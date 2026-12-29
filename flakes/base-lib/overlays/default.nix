@@ -7,6 +7,21 @@
   opencode ? null,
 }: {
   default = final: prev: {
+    # Clang 23 rejects the bundled Cairo image slots passed to its void ** API.
+    # Drop once nixpkgs updates WezTerm or fixes the Darwin build.
+    wezterm =
+      if prev.stdenv.hostPlatform.isDarwin && prev.wezterm.version == "0-unstable-2026-12-21"
+      then
+        prev.wezterm.overrideAttrs (old: {
+          postPatch =
+            (old.postPatch or "")
+            + ''
+              substituteInPlace deps/cairo/cairo/src/cairo-image-source.c \
+                --replace-fail 'static pixman_image_t *__pixman_' 'static void *__pixman_'
+            '';
+        })
+      else prev.wezterm;
+
     opencode =
       if opencode != null && builtins.hasAttr prev.stdenv.hostPlatform.system opencode.packages
       then let
