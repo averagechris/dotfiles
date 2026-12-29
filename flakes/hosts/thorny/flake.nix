@@ -53,14 +53,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     memo = {
-      url = "github:averagechris/memo/ea6a5fc082be589adb0aa7444577c9dfa4299725";
+      url = "github:averagechris/memo/4d3856bd3c2186a4fbea1feef11559ba42d7aadd";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     rdny.follows = "hm-modules/rdny";
     # Maintained ZeroClaw fork: isolated Telegram chats, bounded media processing,
     # Go transcription, Kagi search, Codex images, and scheduling. See zeroclaw.nix.
     zeroclaw = {
-      url = "github:averagechris/zeroclaw/1b27316bbb20e4910b5c3854307e1004cd1c02ce";
+      url = "github:averagechris/zeroclaw/88b0ef71d74c450b7b48a0968d46a1faa239ae49";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };

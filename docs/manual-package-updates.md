@@ -188,6 +188,16 @@ bundled certificates need separate verification after the pin changes.
 Manually installed browsers such as Helium and Chrome have separate update
 paths and may need an update and restart before their trust state changes.
 
+## nixpkgs c4761e97 compatibility overrides
+
+- On Darwin, Clang 23 rejects three image pointers in WezTerm’s bundled Cairo.
+  The shared overlay matches the slots to Cairo’s `void **` API for the
+  2026-12-21 snapshot. Remove the override once the unmodified Darwin package
+  builds again. The [upstream build log](https://hydra.nixos.org/build/358383465)
+  shows the failure.
+- Nixpkgs removed `cargo-sweep`. The [dev-cache job](dev-cache.md) uses a
+  local package to keep time-based cleanup working with both Cargo layouts.
+
 ## nixpkgs c555305 compatibility overrides
 
 The December 2 bump to `c555305` (#95) merged after only a lockfile comparison

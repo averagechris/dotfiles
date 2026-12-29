@@ -44,11 +44,14 @@
     name = "dotfiles-dev-cache-cleanup";
     runtimeInputs =
       [
-        pkgs.cargo-sweep
         pkgs.coreutils
         pkgs.findutils
         pkgs.nix
         pkgs.sccache
+      ]
+      ++ lib.optionals cfg.cargoSweep.enable [
+        pkgs.cargo # cargo-sweep runs cargo metadata to locate target directories.
+        (pkgs.callPackage ../../base-lib/packages/cargo-sweep.nix {})
       ]
       ++ lib.optional cfg.baySweep.enable config.dotfiles.jujutsu.workflowPackage
       ++ lib.optional cfg.docker.enable pkgs.docker-client;

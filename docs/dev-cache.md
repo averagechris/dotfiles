@@ -239,6 +239,12 @@ Each full cleanup run:
    `~/projects/ws/<repo>/<workspace>` and `~/sureapp/ws/<repo>/<workspace>`
    (hidden directories like `.git` are skipped). Worst case, swept artifacts
    are recompiled on the next build, mostly restored from sccache.
+   Nixpkgs removed the unmaintained upstream package. The local
+   [cargo-sweep package](/flakes/base-lib/packages/cargo-sweep.nix) keeps
+   the original age filter and adds support for Cargo’s newer
+   `build/<crate>/<hash>/fingerprint` layout. Only the time-based sweep
+   supports both layouts. The job includes Cargo so it can run
+   `cargo metadata` to locate targets even with a minimal scheduler PATH.
 6. **Docker/OrbStack pruning** (`docker.enable`, default on) prunes builder
     cache older than `docker.retention` while keeping it under
     `docker.builderMaxUsedSpace`, plus stopped containers, dangling images, and

@@ -1,0 +1,32 @@
+--- a/src/fingerprint.rs
++++ b/src/fingerprint.rs
+@@ -473,5 +473,29 @@ pub fn remove_older_than(
+             remove_not_built_with_in_a_profile(path.parent().unwrap(), &keep, dry_run)?;
+     }
+
++    // Cargo's v2 layout groups a unit under build/<crate>/<hash>/.
++    for entry in WalkDir::new(path).into_iter().filter_map(Result::ok) {
++        if entry.file_name() != "fingerprint" || !entry.file_type().is_dir() {
++            continue;
++        }
++        let fingerprint = entry.path();
++        let Some(unit) = fingerprint.parent() else { continue };
++        let hash = unit.file_name().and_then(|s| s.to_str()).unwrap_or_default();
++        if hash.len() != 16 || !hash.bytes().all(|b| b.is_ascii_hexdigit())
++            || unit.ancestors().nth(2).and_then(Path::file_name) != Some("build".as_ref())
++            || !fingerprint.join("invoked.timestamp").is_file()
++            || last_used_time(fingerprint)? < *keep_duration
++        {
++            continue;
++        }
++        total_disk_space += total_disk_space_dir(unit);
++        if dry_run {
++            debug!("Would remove: {:?}", unit);
++        } else {
++            remove_dir_all(unit)?;
++            debug!("Successfully removed: {:?}", unit);
++        }
++    }
++
+     Ok(total_disk_space)
+ }

@@ -21,10 +21,8 @@ pup auth status
 pup monitors list
 ```
 
-For investigations, use the read-only login above. Pup 3.0.1's default
-login requests the deprecated `debugger_capture_variables` scope. If you
-need write access, use `pup auth login --scopes` with an explicit list of
-required scopes instead. [Upstream fixed the default in 3.0.4](https://github.com/DataDog/pup/pull/1322).
+For investigations, use the read-only login above. For write access, use
+`pup auth login --scopes` with the scopes the command needs.
 
 ## Agent usage
 
