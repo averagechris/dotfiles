@@ -9,11 +9,11 @@
 in
   stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "sentry";
-    version = "4.6.0";
+    version = "4.9.0";
 
     src = fetchurl {
       url = "https://registry.npmjs.org/sentry/-/sentry-${finalAttrs.version}.tgz";
-      hash = "sha256-HVc8acajFODGoGcfKsNOQiY7wA5PpMnL/sBb9FPfl4k=";
+      hash = "sha256-S6FempcoOSIPl5ODAS6s/BwKg4SiBOx0MstfNIQlpvw=";
     };
 
     nativeBuildInputs = [makeWrapper];

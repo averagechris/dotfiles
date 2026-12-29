@@ -3,7 +3,7 @@
 `pkgs.sentry` packages Sentry's new CLI from the npm `sentry` package. The
 derivation lives at `flakes/base-lib/packages/sentry.nix`, uses the bundled
 CommonJS distribution from the npm tarball, and wraps it with `nodejs_22`.
-Sentry 4.6 declares Node.js 20 or newer and publishes release notes under
+Sentry 4.9 declares Node.js 20 or newer and publishes release notes under
 `cli@<version>` in `getsentry/toolkit`.
 The wrapper sets `SENTRY_CLI_NO_UPDATE_CHECK=1` by default because updates are
 managed by Nix, not by `sentry cli upgrade`.
