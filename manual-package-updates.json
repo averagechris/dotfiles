@@ -7,9 +7,16 @@
       "file": "flakes/base-lib/packages/blood.nix",
       "cooldown": true,
       "latest": {
-        "kind": "manual"
+        "kind": "github-release",
+        "owner": "anomalyco",
+        "repo": "blood",
+        "stripPrefix": "v"
       },
       "assets": [
+        {
+          "url": "https://github.com/anomalyco/blood/archive/refs/tags/v{version}.tar.gz",
+          "unpack": true
+        },
         {
           "system": "aarch64-darwin",
           "url": "https://github.com/anomalyco/blood/releases/download/v{version}/blood-{version}-macos-arm64.tar.gz"

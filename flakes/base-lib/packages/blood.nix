@@ -1,12 +1,19 @@
 {
   autoPatchelfHook,
   clang,
+  fetchFromGitHub,
   fetchurl,
   lib,
   makeWrapper,
   stdenvNoCC,
 }: let
   version = "0.0.26";
+  grammarSource = fetchFromGitHub {
+    owner = "anomalyco";
+    repo = "blood";
+    tag = "v${version}";
+    hash = "sha256-HQdj0UvUekbx+k2jWiTTFpbZkV0RNyBfunzKDUxFvcw=";
+  };
   assets = {
     aarch64-darwin = {
       platform = "macos-arm64";
@@ -27,6 +34,7 @@ in
   stdenvNoCC.mkDerivation {
     pname = "blood";
     inherit version;
+    passthru = {inherit grammarSource;};
     src = fetchurl {
       url = "https://github.com/anomalyco/blood/releases/download/v${version}/blood-${version}-${asset.platform}.tar.gz";
       inherit (asset) hash;

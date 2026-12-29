@@ -83,11 +83,11 @@ flake inputs: 7 days unless overridden with `--cooldown-days` or
 pass `--cooldown-inputs` or set `FLAKE_UPDATE_COOLDOWN_INPUTS` to gate specific
 flake inputs. Manifest packages opt into cooldowns with
 `"cooldown": true` and can override the global day count with `"cooldownDays"`.
-GitHub-release packages use release `published_at` timestamps and select the
-newest non-prerelease version that is at least the cooldown age; a newer release
-inside the cooldown window does not block updating to an older cooldown-safe
-release. Explicit `--manual-version` updates log a warning when release age
-cannot be determined; only use explicit versions after manual release review.
+For GitHub releases the updater skips prereleases and checks each release's
+publication date, newest first. It stops at the first eligible release or
+the current pin. This keeps a recent pin in place during its cooldown.
+Explicit `--manual-version` updates warn when the updater cannot determine
+the release age. Review the release before specifying a version.
 
 Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
@@ -95,7 +95,7 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 | Package | File | Status |
 | --- | --- | --- |
-| [`blood`](blood.md) | `flakes/base-lib/packages/blood.nix` | Enabled with an explicit `--manual-version` |
+| [`blood`](blood.md) | `flakes/base-lib/packages/blood.nix` | Automatic GitHub releases, including the Helix grammar |
 | `notion-cli` | `flakes/base-lib/packages/notion-cli.nix` | Enabled; requires explicit `--manual-version` |
 | `helium-bin` | `flakes/base-lib/packages/helium-bin.nix` | Enabled; latest version from GitHub releases |
 | `pup` | `flakes/base-lib/packages/pup.nix` | Enabled; requires explicit `--manual-version` |

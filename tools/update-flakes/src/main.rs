@@ -805,7 +805,7 @@ fn update_archive_package(
     let current_version = extract_nix_string_attr(&current_text, "version")
         .ok_or_else(|| format!("{} has no version attribute", package.file.display()))?;
 
-    let release = resolve_target_version(config, package, package_selected)?;
+    let release = resolve_target_version(config, package, package_selected, &current_version)?;
     let Some(release) = release else {
         return Ok(());
     };
@@ -896,6 +896,7 @@ fn resolve_target_version(
     config: &Config,
     package: &ManualPackage,
     package_selected: bool,
+    current_version: &str,
 ) -> Result<Option<GithubRelease>, Box<dyn std::error::Error>> {
     if let Some(version) = config.manual_versions.get(&package.name) {
         return Ok(Some(GithubRelease {
@@ -921,14 +922,14 @@ fn resolve_target_version(
         } => {
             let min_age_days = (!config.ignore_cooldown && package.cooldown)
                 .then(|| package.cooldown_days.unwrap_or(config.cooldown_days));
-            match select_github_release(
-                &package.name,
-                owner,
-                repo,
-                strip_prefix.as_deref(),
-                min_age_days,
-            ) {
-                Ok(release) => Ok(release),
+            match github_releases(owner, repo) {
+                Ok(releases) => select_github_release(
+                    &package.name,
+                    &releases,
+                    strip_prefix.as_deref(),
+                    min_age_days,
+                    current_version,
+                ),
                 Err(err) => {
                     log_warn(&format!(
                         "Skipping {}: cannot query GitHub releases for {owner}/{repo}: {err}",
@@ -941,20 +942,18 @@ fn resolve_target_version(
     }
 }
 
+fn github_releases(owner: &str, repo: &str) -> Result<Vec<Value>, Box<dyn std::error::Error>> {
+    let output = github_api_get(&format!("repos/{owner}/{repo}/releases?per_page=50"))?;
+    Ok(serde_json::from_str(&output.stdout)?)
+}
+
 fn select_github_release(
     package_name: &str,
-    owner: &str,
-    repo: &str,
+    releases: &[Value],
     strip_prefix: Option<&str>,
     min_age_days: Option<i64>,
+    current_version: &str,
 ) -> Result<Option<GithubRelease>, Box<dyn std::error::Error>> {
-    let endpoint = format!("repos/{owner}/{repo}/releases?per_page=50");
-    let output = github_api_get(&endpoint)?;
-    let releases: Value = serde_json::from_str(&output.stdout)?;
-    let releases = releases
-        .as_array()
-        .ok_or("GitHub releases response was not an array")?;
-
     let mut newest_non_prerelease: Option<GithubRelease> = None;
     for release in releases {
         if release
@@ -969,6 +968,10 @@ fn select_github_release(
             continue;
         };
 
+        // Stop at the current pin, even if it is still inside the cooldown.
+        if candidate.version == current_version {
+            return Ok(Some(candidate));
+        }
         if newest_non_prerelease.is_none() {
             newest_non_prerelease = Some(candidate.clone());
         }
@@ -1016,6 +1019,20 @@ fn select_github_release(
     }
 
     Ok(None)
+}
+
+#[test]
+fn cooldown_never_searches_past_the_current_pin() {
+    let releases = [
+        serde_json::json!({"tag_name": "v3", "published_at": Utc::now().to_rfc3339()}),
+        serde_json::json!({"tag_name": "v2", "published_at": "2020-01-01T00:00:00Z"}),
+    ];
+    for (current, expected) in [("3", "3"), ("2", "2"), ("1", "2")] {
+        let chosen = select_github_release("example", &releases, Some("v"), Some(7), current)
+            .unwrap()
+            .unwrap();
+        assert_eq!(chosen.version, expected);
+    }
 }
 
 fn github_api_get(endpoint: &str) -> Result<CommandOutput, Box<dyn std::error::Error>> {

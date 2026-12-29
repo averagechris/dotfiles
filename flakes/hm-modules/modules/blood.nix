@@ -4,16 +4,12 @@
   pkgs,
   ...
 }: let
-  # Use the parser revision from Blood's editors/zed/extension.toml.
   grammar = pkgs.tree-sitter.buildGrammar {
     language = "blood";
     version = "0.1.0";
-    src = pkgs.fetchFromGitHub {
-      owner = "anomalyco";
-      repo = "tree-sitter-blood";
-      rev = "53868306130cb4039580b2d12bf9d57684f93ab8";
-      hash = "sha256-5QUow1++wPsIuoDDuCIO/WQfLENPzgGqlgAFRE8BxIc=";
-    };
+    src = pkgs.blood.grammarSource;
+    location = "editors/tree-sitter";
+    generate = true;
   };
 in {
   imports = [./agent-skills.nix];
@@ -27,7 +23,7 @@ in {
       ## Local installation
 
       Home Manager supplies Blood and this skill together. Skip the installer and
-      `blood update`. Change the Blood pin in dotfiles to upgrade.
+      `blood update`. Run `update-flakes` in dotfiles to upgrade.
     '';
   };
 

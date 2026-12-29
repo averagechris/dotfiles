@@ -41,22 +41,17 @@ blood build -o ./hello
 ./hello
 ```
 
-## Change versions
+## Updates
 
-Blood is pre-alpha. Review the [release notes](https://github.com/anomalyco/blood/releases)
-before changing the version. The wrapper defaults `BLOOD_TOOLCHAIN_AUTO=0` so
-opening a project cannot automatically download a missing compiler. A project
-that pins another version may need a matching Nix package. For a one-off
-compatibility check, `BLOOD_TOOLCHAIN=local blood check` ignores the project pin.
+Run `update-flakes` with no arguments. It checks [Blood releases](https://github.com/anomalyco/blood/releases)
+and updates both platform archives and the source hash together. The compiler,
+standard library, skill and Helix grammar follow the same release. The next
+host switch installs the update.
 
-Run the [manual updater](manual-package-updates.md) with the chosen version,
-without the leading `v`. This command selects 0.0.26.
+The [usual seven-day cooldown](manual-package-updates.md#cooldowns) applies.
+If the current pin is newer than the eligible releases, the updater keeps it.
+Use `update-flakes --check` to preview changes.
 
-```sh
-update-flakes --manual-packages-only --manual-package blood --manual-version blood=0.0.26
-```
-
-Compare both hashes with the release checksums. Check the tag's
-`editors/zed/extension.toml` for a new grammar revision and update the parser
-pin in `flakes/hm-modules/modules/blood.nix` if it changed. Repeat the smoke
-test on both platforms.
+The wrapper defaults `BLOOD_TOOLCHAIN_AUTO=0` so opening a project cannot
+automatically download a missing compiler. For a one-off compatibility check,
+`BLOOD_TOOLCHAIN=local blood check` ignores the project pin.
