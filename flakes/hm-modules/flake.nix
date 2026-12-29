@@ -43,6 +43,7 @@
       homeManagerModules = {
         default = ./modules/default.nix;
         agentSkills = ./modules/agent-skills.nix;
+        blood = ./modules/blood.nix;
         codex = ./modules/codex;
         shell = ./modules/shell.nix;
         helix = ./modules/helix/default.nix;

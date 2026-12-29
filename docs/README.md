@@ -7,6 +7,7 @@
 - [anyrun](/docs/anyrun.md) - Anyrun launcher configuration and usage
 - [automated maintenance](/docs/automated-maintenance.md) - Opt-in Michi/Sol review, native GitHub evidence gates, contextual holds, issue-only Telegram alerts, and staged auto-merge provisioning
 - [audio](/docs/audio.md) - PipeWire/WirePlumber output priority, helper commands, and Eww controls
+- [Blood](/docs/blood.md) - Compiler, agent skill, Helix support and release updates on suremac, taro and tater
 - [cache policy](/docs/cache-policy.md) - Nix cache/key/builder matrix, CI pull/publish policy, and observability fields
 - [codex](/docs/codex.md) - Codex Home Manager module, shared guidance and skills, and preserved desktop configuration
 - [Codex Cloud](/docs/codex-cloud.md) - Reproducible Linux tooling and advisor council setup for managed environments

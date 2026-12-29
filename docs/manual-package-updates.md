@@ -95,6 +95,7 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 | Package | File | Status |
 | --- | --- | --- |
+| [`blood`](blood.md) | `flakes/base-lib/packages/blood.nix` | Enabled with an explicit `--manual-version` |
 | `notion-cli` | `flakes/base-lib/packages/notion-cli.nix` | Enabled; requires explicit `--manual-version` |
 | `helium-bin` | `flakes/base-lib/packages/helium-bin.nix` | Enabled; latest version from GitHub releases |
 | `pup` | `flakes/base-lib/packages/pup.nix` | Enabled; requires explicit `--manual-version` |
