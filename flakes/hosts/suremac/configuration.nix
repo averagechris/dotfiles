@@ -484,6 +484,7 @@ in {
     ];
     imports = [
       inputs.hm-modules.homeManagerModules.default
+      inputs.hm-modules.homeManagerModules.blood
       inputs.hm-modules.homeManagerModules.t3code
       ./aws.nix
     ];

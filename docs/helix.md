@@ -37,3 +37,8 @@ programs.helix.grammarPackageNames = [
 Use names from nixpkgs' `pkgs/by-name/he/helix/grammars.json`. The module also
 accepts `markdown_inline` and `ssh_client_config`, which map to
 `markdown-inline` and `sshclientconfig` in nixpkgs.
+
+On suremac, taro and tater, the [Blood module](blood.md) installs its own
+parser and queries under `helix/runtime` in the XDG config directory.
+Blood is absent from the pinned nixpkgs grammar list. Run `hx --health blood`
+to check the parser, highlighting, indentation and language server.
