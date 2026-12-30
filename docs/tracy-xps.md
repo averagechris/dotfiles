@@ -1,0 +1,91 @@
+# tracy-xps
+
+This Dell XPS 13 9310 2-in-1 runs KDE Plasma on Wayland. Helium opens web links.
+Firefox is available for sites that need another browser. LibreOffice handles
+documents. Plasma provides the file manager, PDF viewer and photo viewer.
+
+## Before handing it over
+
+1. Keep the existing encrypted installation. Verify the backup and compare
+   `lsblk -f` with [hardware.nix](../flakes/hosts/tracy-xps/hardware.nix) before
+   staging a release. Root and swap share the encrypted LVM volume. Preserve
+   the installed system's `24.11` state version and Eastern time zone.
+2. Keep `chris` as the local administrator. The standard account `tracy` uses
+   UID 1100 to avoid reusing old home directory owners. Passwords stay on
+   the machine. Set a password with `sudo passwd tracy` if needed. Check for
+   old accounts, home directories, saved credentials and previous boot
+   generations separately. Switching desktops does not erase them.
+3. Build the reviewed configuration. To stage a local build on the laptop,
+   run `sudo nixos-rebuild boot --flake .#tracy-xps` from its updated checkout.
+   The next boot disables SSH. Keep the disk passphrase available and test
+   the administrator login locally. Merge the PR before enabling
+   updates so the target exists on `main`.
+4. Test a cold boot. Unlock the disk with its passphrase, then sign in with
+   the account password to unlock KWallet. Test password unlock after suspend.
+   The 2-in-1's Goodix reader (27c6:532d) did not appear in fprintd with
+   the standard 9310 driver. Fingerprint login is disabled. Check tablet
+   rotation and touch input at the panel's native 3840×2400, 60 Hz and
+   200% scale.
+5. Pin Helium to the panel and remove any unwanted shortcuts. Check display
+   scaling with the user. Open a link from a document, join a video call,
+   test driverless printing and set up any permanent printer queues as root,
+   then close and reopen the lid and check Wi-Fi and sound.
+   Agree on a backup destination and test restoring a file.
+
+## Release an update
+
+The laptop needs outbound internet access. It has no SSH server, deploy-rs
+target or Tailscale enrollment. Updates follow the locked configuration
+on `main`. Anyone who can merge changes there can run code as root on this
+laptop. Review the host and shared inputs before merging the PR.
+
+```sh
+nix flake check --no-build --all-systems ./flakes/hosts/tracy-xps
+nh os build . --hostname tracy-xps
+```
+
+Run the build on x86_64 Linux or with a compatible builder. Merge browser
+and system fixes promptly.
+Helium follows the repository's [package pin](helium.md). The laptop never
+updates the lock file itself.
+
+Every six hours, with up to 15 minutes of jitter, NixOS checks the release
+while plugged in. A missed timer can run after startup. A battery skip or
+network failure waits for the next run. A successful change sets the next
+boot entry and prompts in Plasma, including at login if nobody was signed in.
+The laptop never restarts itself. Restart to apply browser fixes too.
+
+## Verify and recover
+
+From a root console on AC power, run `systemctl start nixos-upgrade` and
+check `journalctl -u nixos-upgrade -b`. Test a changed release while signed
+in and check for one notification. Repeating the same release should stay
+quiet. Check `systemctl --user status tracy-xps-update.path` from Plasma.
+After restart, compare `readlink -f /run/current-system` with
+`readlink -f /nix/var/nix/profiles/system`.
+
+If a release breaks startup, hold Space during boot and choose the previous
+generation. Stop the timer with `systemctl stop nixos-upgrade.timer` and
+publish a tested revert before retrying. The boot menu keeps up to five
+entries. Garbage collection removes old generations after 14 days.
+
+## Firmware
+
+Compare `fwupdmgr get-updates` with Dell's support page for the **9310
+2-in-1**. This machine reports system ID `09FF`. The Linux firmware catalog
+only offered BIOS 2.7.0 when Dell already listed
+[2.36.0 for the convertible](https://www.dell.com/support/home/en-us/drivers/driversdetails?driverid=0FNGF).
+The standard 9310 uses a different image. Verify the downloaded file against
+Dell's SHA-256 and read the release notes before flashing. Use AC power,
+keep the disk passphrase handy and test a full boot between BIOS and OS
+changes. Handle Secure Boot key changes separately.
+
+## If the desktop lags
+
+Compare the same scrolling and video playback on AC and battery. Check
+`powerprofilesctl get`, `free -h`, `swapon --show` and `journalctl -k -b`
+for memory pressure, throttling or GPU resets. In Helium, check
+`chrome://gpu` for hardware compositing and `chrome://media-internals` for
+the active decoder during playback. Check firmware with `fwupdmgr get-updates`
+during maintenance. If only the internal display stutters, compare one boot
+with `i915.enable_psr=0` in the boot editor before changing any defaults.

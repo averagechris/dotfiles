@@ -13,7 +13,7 @@ Each host is a self-contained flake that can be built and deployed independently
 | **tater** | x86_64-linux | ThinkPad T14s Gen 5 AMD laptop | Active |
 | **trainwreck** | aarch64-linux | Hetzner VPS | Active |
 | **tom** | x86_64-linux | Home server (home-assistant) | Active |
-| **cruber** | x86_64-linux | COSMIC desktop, Dell XPS | Active |
+| **tracy-xps** | x86_64-linux | [Dell XPS 13 9310, KDE Plasma](/docs/tracy-xps.md) | Pull updates |
 | **taz** | x86_64-linux | Linode VM, Searx | Inactive |
 | **tootsie** | x86_64-linux | Linode VM, Tailscale exit node | Inactive |
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 schema="dotfiles.flake-benchmark.v1"
-hosts="suremac trap thorny tom cruber tater trainwreck taz tootsie"
+hosts="suremac trap thorny tom tracy-xps tater trainwreck taz tootsie"
 darwin_hosts="suremac"
 
 usage() {

@@ -5,7 +5,7 @@ set -euo pipefail
 
 tier="${1:-}"
 
-active_nixos_hosts=(trap thorny tom cruber tater trainwreck)
+active_nixos_hosts=(trap thorny tom tracy-xps tater trainwreck)
 shared_flakes=(base-lib nixos-modules hm-modules darwin-modules)
 explicit_checks=(
   ".#checks.x86_64-linux.maintenance"

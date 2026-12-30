@@ -51,7 +51,7 @@ pushes to `main`:
   formatting,
   Statix, ShellCheck, and shared flake eval-only checks.
 - `active-host-evals` runs `scripts/ci-check-tiers.sh
-  active-host-evals`: active NixOS hosts `trap`, `thorny`, `tom`, `cruber`,
+  active-host-evals`: active NixOS hosts `trap`, `thorny`, `tom`, `tracy-xps`,
   `tater`, and `trainwreck` evaluate drvPaths sequentially in separate Nix
   processes with no builds, no lock writes, and eval cache disabled. Routine CI
   does not realize full host closures because they exceed practical hosted

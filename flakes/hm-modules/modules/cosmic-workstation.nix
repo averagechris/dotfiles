@@ -1,6 +1,6 @@
 # COSMIC Workstation Home Manager Module
 #
-# This module provides a unified configuration for COSMIC desktop hosts (trap, thorny, cruber).
+# This module provides a unified configuration for COSMIC desktop hosts.
 # It extracts common home-manager settings used across these systems and provides
 # optional features like ghostty terminal and helix-terminal-tools integration.
 #

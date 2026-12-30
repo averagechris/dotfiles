@@ -176,65 +176,6 @@
         "type": "github"
       }
     },
-    "cruber": {
-      "inputs": {
-        "agenix": [
-          "cruber",
-          "base-lib",
-          "agenix"
-        ],
-        "base-lib": [
-          "base-lib"
-        ],
-        "deploy-rs": [
-          "cruber",
-          "base-lib",
-          "deploy-rs"
-        ],
-        "flake-utils": [
-          "cruber",
-          "base-lib",
-          "flake-utils"
-        ],
-        "hm-modules": [
-          "hm-modules"
-        ],
-        "home-manager": [
-          "cruber",
-          "base-lib",
-          "home-manager"
-        ],
-        "nixos-hardware": [
-          "nixos-hardware"
-        ],
-        "nixos-modules": [
-          "nixos-modules"
-        ],
-        "nixpkgs": [
-          "cruber",
-          "base-lib",
-          "nixpkgs"
-        ],
-        "starship-jj": [
-          "hm-modules",
-          "starship-jj"
-        ],
-        "titlecase": [
-          "cruber",
-          "base-lib",
-          "titlecase"
-        ]
-      },
-      "locked": {
-        "path": "./flakes/hosts/cruber",
-        "type": "path"
-      },
-      "original": {
-        "path": "./flakes/hosts/cruber",
-        "type": "path"
-      },
-      "parent": []
-    },
     "darwin": {
       "inputs": {
         "nixpkgs": [
@@ -1366,7 +1307,6 @@
         "Hyprspace": "Hyprspace",
         "anyrun": "anyrun",
         "base-lib": "base-lib",
-        "cruber": "cruber",
         "darwin-modules": "darwin-modules",
         "deploy-rs": [
           "base-lib",
@@ -1400,6 +1340,7 @@
         "thorny": "thorny",
         "tom": "tom",
         "tootsie": "tootsie",
+        "tracy-xps": "tracy-xps",
         "trainwreck": "trainwreck",
         "trap": "trap"
       }
@@ -2053,6 +1994,65 @@
       },
       "original": {
         "path": "./flakes/hosts/tootsie",
+        "type": "path"
+      },
+      "parent": []
+    },
+    "tracy-xps": {
+      "inputs": {
+        "agenix": [
+          "tracy-xps",
+          "base-lib",
+          "agenix"
+        ],
+        "base-lib": [
+          "base-lib"
+        ],
+        "deploy-rs": [
+          "tracy-xps",
+          "base-lib",
+          "deploy-rs"
+        ],
+        "flake-utils": [
+          "tracy-xps",
+          "base-lib",
+          "flake-utils"
+        ],
+        "hm-modules": [
+          "hm-modules"
+        ],
+        "home-manager": [
+          "tracy-xps",
+          "base-lib",
+          "home-manager"
+        ],
+        "nixos-hardware": [
+          "nixos-hardware"
+        ],
+        "nixos-modules": [
+          "nixos-modules"
+        ],
+        "nixpkgs": [
+          "tracy-xps",
+          "base-lib",
+          "nixpkgs"
+        ],
+        "starship-jj": [
+          "hm-modules",
+          "starship-jj"
+        ],
+        "titlecase": [
+          "tracy-xps",
+          "base-lib",
+          "titlecase"
+        ]
+      },
+      "locked": {
+        "path": "./flakes/hosts/tracy-xps",
+        "type": "path"
+      },
+      "original": {
+        "path": "./flakes/hosts/tracy-xps",
         "type": "path"
       },
       "parent": []
