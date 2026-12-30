@@ -1,7 +1,7 @@
 import AppKit
 import UserNotifications
 
-// A click must only navigate to a local T3 workflow thread. No review action is taken.
+// A click must only navigate to a local T3 thread. No review action is taken.
 final class ReviewQueue: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let center = UNUserNotificationCenter.current()
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -33,7 +33,7 @@ final class ReviewQueue: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     private func valid(_ id: String) -> Bool {
-        id.wholeMatch(of: /workflow:[a-f0-9]{64}/) != nil
+        id.wholeMatch(of: /workflow:[a-f0-9]{64}|mcp:launch:[a-f0-9]{64}|(?:mcp:)?[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}/) != nil
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
