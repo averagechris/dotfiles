@@ -18,9 +18,10 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
 3. Build the reviewed configuration. To stage a local build on the laptop,
    run `sudo nixos-rebuild boot --flake .#tracy-xps` from its updated checkout.
    The next boot disables SSH. Keep the disk passphrase available and test
-   the administrator login locally. Merge the PR before enabling
-   updates so the target exists on `main`.
-4. Test a cold boot. Unlock the disk with its passphrase, then sign in with
+   the administrator login locally. The timer starts on first boot.
+   It can fetch this target once the PR lands on `main`.
+4. Test a cold boot. Enter the existing disk passphrase at the graphical
+   Breeze prompt. Press Esc to see boot messages if needed. Sign in with
    the account password to unlock KWallet. Test password unlock after suspend.
    The 2-in-1's Goodix reader (27c6:532d) did not appear in fprintd with
    the standard 9310 driver. Fingerprint login is disabled. Check tablet
@@ -70,6 +71,12 @@ publish a tested revert before retrying. The boot menu keeps up to five
 entries. Garbage collection removes old generations after 14 days.
 
 ## Firmware
+
+The laptop automatically refreshes firmware metadata through fwupd. Open
+**Discover → Updates** in Plasma to review available device updates. Plug in
+power and save work before selecting an update. Follow any restart prompt.
+Some changes require administrator approval. Firmware installation stays
+manual and separate from the automatic NixOS updates.
 
 Compare `fwupdmgr get-updates` with Dell's support page for the **9310
 2-in-1**. This machine reports system ID `09FF`. The Linux firmware catalog

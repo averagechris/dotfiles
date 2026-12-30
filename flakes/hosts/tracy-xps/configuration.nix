@@ -13,6 +13,11 @@
   ];
 
   boot.initrd.luks.devices.root.device = "/dev/nvme0n1p2";
+  boot.plymouth = {
+    enable = true;
+    theme = "breeze";
+  };
+  boot.kernelParams = ["quiet"];
   boot.loader = {
     systemd-boot.enable = true;
     systemd-boot.configurationLimit = 5;

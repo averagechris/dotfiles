@@ -31,7 +31,7 @@
   programs.kde-pim.enable = false;
   programs.firefox.enable = true;
 
-  environment.plasma6.excludePackages = with pkgs.kdePackages; [discover krdp];
+  environment.plasma6.excludePackages = [pkgs.kdePackages.krdp];
   environment.systemPackages = with pkgs; [
     helium-bin
     libreoffice-qt
