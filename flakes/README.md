@@ -22,7 +22,7 @@ This directory contains the modular flake-based architecture for the dotfiles re
         ├─ trap          ├─ hm-modules    ├─ nixpkgs
         ├─ thorny        └─ darwin-modules├─ home-manager
         ├─ tom                           ├─ nix-darwin
-        ├─ cruber                        ├─ deploy-rs
+        ├─ tracy-xps                     ├─ deploy-rs
         ├─ taz                           ├─ agenix
         ├─ tootsie                       └─ ...
         ├─ tater
@@ -36,7 +36,7 @@ This directory contains the modular flake-based architecture for the dotfiles re
 **Purpose**: Aggregates all host configurations and re-exports them for building and deployment.
 
 **Inputs**:
-- All host flakes (suremac, trap, thorny, tom, cruber, taz, tootsie, tater, trainwreck)
+- All host flakes (suremac, trap, thorny, tom, tracy-xps, taz, tootsie, tater, trainwreck)
 - Module flakes (base-lib, nixos-modules, hm-modules, darwin-modules)
 - Shared dependencies (nixpkgs, flake-utils, deploy-rs, pre-commit-hooks)
 

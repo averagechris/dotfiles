@@ -1,5 +1,5 @@
 {
-  description = "Cruber NixOS system configuration";
+  description = "tracy-xps NixOS system configuration";
 
   inputs = {
     base-lib.url = "path:../../base-lib";
@@ -22,20 +22,14 @@
     starship-jj.follows = "hm-modules/starship-jj";
   };
 
-  outputs = inputs @ {
-    self,
-    base-lib,
-    ...
-  }: let
+  outputs = inputs @ {base-lib, ...}: let
     system = "x86_64-linux";
     inherit (base-lib) lib;
   in {
-    nixosConfigurations.cruber = lib.mkNixosHost {
+    nixosConfigurations.tracy-xps = lib.mkNixosHost {
       inherit system;
       hostPath = ./configuration.nix;
       extraInputs = inputs;
     };
-
-    deploy.nodes.cruber = lib.mkDeploy' self.nixosConfigurations.cruber;
   };
 }

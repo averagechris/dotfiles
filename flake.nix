@@ -57,8 +57,8 @@
       inputs.nixos-hardware.follows = "nixos-hardware";
       inputs.starship-jj.follows = "hm-modules/starship-jj";
     };
-    cruber = {
-      url = "path:./flakes/hosts/cruber";
+    tracy-xps = {
+      url = "path:./flakes/hosts/tracy-xps";
       inputs.base-lib.follows = "base-lib";
       inputs.nixos-modules.follows = "nixos-modules";
       inputs.hm-modules.follows = "hm-modules";
@@ -197,14 +197,14 @@
     ...
   }: let
     inherit (base-lib) lib;
-    nixosHosts = {inherit (inputs) cruber tater taz thorny tom tootsie trainwreck trap;};
+    nixosHosts = {inherit (inputs) tracy-xps tater taz thorny tom tootsie trainwreck trap;};
     darwinHosts = {inherit (inputs) suremac taro;};
     hosts = builtins.attrValues (nixosHosts // darwinHosts);
   in
     {
       nixosConfigurations = builtins.mapAttrs (name: host: host.nixosConfigurations.${name}) nixosHosts;
       darwinConfigurations = builtins.mapAttrs (name: host: host.darwinConfigurations.${name}) darwinHosts;
-      deploy.nodes = builtins.mapAttrs (name: host: host.deploy.nodes.${name}) nixosHosts;
+      deploy.nodes = builtins.mapAttrs (name: host: host.deploy.nodes.${name}) (builtins.removeAttrs nixosHosts ["tracy-xps"]);
     }
     // flake-utils.lib.eachDefaultSystem (system: let
       pkgs = inputs.nixpkgs.legacyPackages.${system};

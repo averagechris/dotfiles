@@ -64,7 +64,7 @@ dotfiles/
 │       ├── trap/            # NixOS system
 │       ├── thorny/          # NixOS system
 │       ├── tom/             # NixOS system
-│       ├── cruber/          # NixOS system
+│       ├── tracy-xps/       # NixOS system
 │       ├── tater/           # NixOS system, ThinkPad T14s desktop
 │       ├── trainwreck/      # NixOS system, aarch64 VPS
 │       ├── taz/             # NixOS system (inactive)
@@ -86,7 +86,7 @@ the 2026-07-09 flake performance audit and follow-up plan.
 | **trap** | x86_64-linux | COSMIC desktop, System76 | SSH deployable |
 | **thorny** | x86_64-linux | COSMIC desktop, System76 Thelio | SSH deployable |
 | **tom** | x86_64-linux | Home server (home-assistant) | Requires `openssl-1.1.1w` |
-| **cruber** | x86_64-linux | COSMIC desktop, Dell XPS | SSH deployable |
+| **tracy-xps** | x86_64-linux | [Dell XPS 13 9310, KDE Plasma](docs/tracy-xps.md) | Pulls approved updates |
 | **tater** | x86_64-linux | Hyprland desktop, ThinkPad T14s | SSH deployable |
 | **trainwreck** | aarch64-linux | Hetzner VPS | Eval in ordinary CI; native ARM build is manual |
 | **taz** | x86_64-linux | Linode VM, Searx | Inactive |
@@ -145,7 +145,7 @@ and pushes to `main`:
 - `fast`: formatting, Statix, ShellCheck, and shared flake eval-only checks in
   the minimal `.#ci` development shell.
 - `active-host-evals`: evaluates active NixOS host drvPaths for `trap`,
-  `thorny`, `tom`, `cruber`, `tater`, and `trainwreck` sequentially in separate
+  `thorny`, `tom`, `tracy-xps`, `tater`, and `trainwreck` sequentially in separate
   Nix processes with no builds, no lock writes, and eval cache disabled. The
   hosted job is eval-only because complete host closures are too heavy for
   routine CI. Inactive `taz` and `tootsie` are excluded.

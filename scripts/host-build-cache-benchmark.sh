@@ -37,7 +37,7 @@ done
 [[ "$runs" =~ ^[1-9][0-9]*$ ]] || die "--runs must be a positive integer"
 
 flake_ref="git+$repo_url?rev=$rev"
-hosts=(trap thorny tom cruber tater)
+hosts=(trap thorny tom tracy-xps tater)
 common_args=(--accept-flake-config --dry-run --no-link --no-write-lock-file --option eval-cache false)
 
 run_timed() {

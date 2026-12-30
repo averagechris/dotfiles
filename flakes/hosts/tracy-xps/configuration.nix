@@ -1,0 +1,53 @@
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}: {
+  imports = [
+    inputs.nixos-modules.nixosModules.common
+    inputs.nixos-hardware.nixosModules.dell-xps-13-9310
+    ./hardware.nix
+    ./desktop.nix
+    ./updates.nix
+  ];
+
+  boot.initrd.luks.devices.root.device = "/dev/nvme0n1p2";
+  boot.plymouth = {
+    enable = true;
+    theme = "breeze";
+  };
+  boot.kernelParams = ["quiet"];
+  boot.loader = {
+    systemd-boot.enable = true;
+    systemd-boot.configurationLimit = 5;
+    efi.canTouchEfiVariables = true;
+  };
+
+  networking.hostName = "tracy-xps";
+  networking.networkmanager.enable = true;
+  time.timeZone = "America/New_York";
+  system.stateVersion = "24.11";
+
+  # Keep the existing local administrator and password across the in-place upgrade.
+  programs.zsh.enable = true;
+  users.users.chris = {
+    isNormalUser = true;
+    uid = 1000;
+    extraGroups = ["wheel" "networkmanager"];
+    shell = pkgs.zsh;
+  };
+  users.users.tracy = {
+    isNormalUser = true;
+    uid = 1100;
+    extraGroups = ["networkmanager"];
+  };
+
+  # The 2-in-1 has a 27c6:532d reader, unsupported by the clamshell driver.
+  services.fprintd.enable = lib.mkForce false;
+  hardware.sensor.iio.enable = true;
+  hardware.bluetooth.enable = true;
+  hardware.graphics.enable = true;
+  hardware.intelgpu.vaapiDriver = "intel-media-driver";
+  zramSwap.enable = true;
+}

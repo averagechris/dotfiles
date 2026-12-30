@@ -120,7 +120,7 @@
 
       if [ -f "$rev_file" ] && [ "$(cat "$rev_file")" = "$rev" ]; then
         roots_complete=true
-        for host in trap thorny tom cruber tater trainwreck; do
+        for host in trap thorny tom tracy-xps tater trainwreck; do
           if [ "$(readlink "$result_dir/$host" 2>/dev/null || true)" != "$revision_dir/$rev/$host" ] \
             || [ ! -e "$result_dir/$host" ]; then
             roots_complete=false
@@ -146,7 +146,7 @@
         trap
         thorny
         tom
-        cruber
+        tracy-xps
         tater
         trainwreck
       )
@@ -189,7 +189,7 @@
         echo "Elapsed $host: $((host_end - host_start))s"
         if [ "$host" = tater ]; then
           x86_end=$host_end
-          echo "Elapsed x86-hosts trap/thorny/tom/cruber/tater: $((x86_end - x86_start))s"
+          echo "Elapsed x86-hosts trap/thorny/tom/tracy-xps/tater: $((x86_end - x86_start))s"
         elif [ "$host" = trainwreck ]; then
           echo "Elapsed trainwreck aarch64/QEMU build: $((host_end - trainwreck_start))s"
         fi

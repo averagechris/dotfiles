@@ -9,6 +9,7 @@
 - [audio](/docs/audio.md) - PipeWire/WirePlumber output priority, helper commands, and Eww controls
 - [Blood](/docs/blood.md) - Compiler, agent skill, Helix support and release updates on suremac, taro and tater
 - [cache policy](/docs/cache-policy.md) - Nix cache/key/builder matrix, CI pull/publish policy, and observability fields
+- [tracy-xps](/docs/tracy-xps.md) - Dell XPS 13 setup, Plasma, updates and recovery
 - [codex](/docs/codex.md) - Codex Home Manager module, shared guidance and skills, and preserved desktop configuration
 - [Codex Cloud](/docs/codex-cloud.md) - Reproducible Linux tooling and advisor council setup for managed environments
 - [deploy](/docs/deploy.md) - deploy-rs, quiet deploy wrapper, Darwin switch notes, and activation wrapper architecture

@@ -95,7 +95,7 @@ current GitHub `main` branch of `averagechris/dotfiles` for the active NixOS hos
 - `trap`
 - `thorny`
 - `tom`
-- `cruber`
+- `tracy-xps`
 - `tater`
 - `trainwreck`
 
@@ -122,7 +122,7 @@ Darwin systems are not built on Linux; inactive hosts such as `taz` and
 The service logs the effective revision/stage, Nix version, current system,
 substituters, and builders at run start. It also emits elapsed timing for each
 host, a combined five-host x86_64-linux total for `trap`, `thorny`, `tom`,
-`cruber`, and `tater`, and a separate trainwreck aarch64/QEMU elapsed time. The
+`tracy-xps`, and `tater`, and a separate trainwreck aarch64/QEMU elapsed time. The
 recorded comparison in the [flake performance audit](/docs/flake-performance-audit.md)
 keeps the per-host loop: aggregation was faster but used substantially more and
 less predictable evaluator memory.

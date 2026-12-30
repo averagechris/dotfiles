@@ -14,7 +14,7 @@
   "canonical_locks": [
     "flakes/base-lib/flake.lock",
     "flakes/hm-modules/flake.lock",
-    "flakes/hosts/cruber/flake.lock",
+    "flakes/hosts/tracy-xps/flake.lock",
     "flakes/hosts/suremac/flake.lock",
     "flakes/hosts/taro/flake.lock",
     "flakes/hosts/tater/flake.lock",
@@ -30,7 +30,7 @@
     "flakes/base-lib/packages/helium-bin.nix"
   ],
   "native_hosts": {
-    "x86_64-linux": ["thorny", "tater", "tom", "trap", "cruber"],
+    "x86_64-linux": ["thorny", "tater", "tom", "trap", "tracy-xps"],
     "aarch64-linux": ["trainwreck"],
     "aarch64-darwin": ["suremac", "taro"]
   },
