@@ -169,12 +169,22 @@ eligible for a later scan. If the head moves before a reviewer posts a hold,
 the queue keeps the actual reviewed commit and rechecks it on the next scan.
 Approval by `averagechris` on the current commit, closure, or merge ends the hold.
 
-When a decision needs your input, T3 shows a per-PR card and the Review Queue app
-sends a generic macOS notification. Clicking it opens that PR's review thread.
-Dismissing or deferring the card takes no action on GitHub. An unanswered
-card does not hold a concurrency slot and leaves later passes free to run; a
-newer replacement decision on the same PR withdraws the older card, while
-approvals are retired on the next scan once verified against GitHub's current head.
+When a decision needs your input, T3 shows a per-PR card, promotes the
+escalation into a normal top-level sidebar thread (`Decision needed · ...`) via
+`t3 thread start` (linking the PR and citing the underlying workflow review
+thread ID so follow-ups can read the full review transcript), retitles and tags
+the workflow run (`decision-needed`), and has the Review Queue app send a
+generic macOS notification. Clicking the notification opens that sidebar thread
+(falling back to the workflow review thread if top-level thread creation fails
+or the local alert app has not been rebuilt yet). Routine approvals and
+author-fix holds stay inside hidden workflow step threads (`workflowStep: true`)
+so they do not clutter the sidebar; open any workflow thread from **`Cmd+K` →
+`Open workflows` → `Needs you`** (while a card is open) or **`All runs`** →
+click the `review` step. Dismissing or deferring the card takes no action on
+GitHub. An unanswered card does not hold a concurrency slot and leaves later
+passes free to run; a newer replacement decision on the same PR withdraws the
+older card, while approvals are retired on the next scan once verified against
+GitHub's current head.
 
 Keep exclusions in `~/.local/state/t3-review-queue/skip.json` as a local JSON
 array of GitHub PR URLs. Each weekday scan reads this optional file. An

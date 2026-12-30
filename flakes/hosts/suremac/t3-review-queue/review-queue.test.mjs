@@ -9,8 +9,8 @@ import test from "node:test";
 const source = stripTypeScriptTypes(readFileSync(new URL("./review-queue.ts", import.meta.url), "utf8"));
 const core = source.slice(source.indexOf("const drawAstra"), source.indexOf("const Hold")) +
   source.slice(source.indexOf("const fields ="), source.indexOf("const isChicagoWeekday"));
-const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN", "MAX_ATTEMPTS_PER_FINGERPRINT", "MAX_SIBLING_CONTEXT",
-  core + "\nreturn { scan, scanSinglePr, reconcileTracked, activePrUrlsFromRuns, nextDispatchKey, recordCompleted, drawAstra };");
+const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN", "T3_BIN", "PROJECT_PATH", "MAX_ATTEMPTS_PER_FINGERPRINT", "MAX_SIBLING_CONTEXT",
+  core + "\nreturn { scan, scanSinglePr, reconcileTracked, activePrUrlsFromRuns, nextDispatchKey, recordCompleted, drawAstra, isDecisionThreadId, formatDecisionTitle, openDecisionThread };");
 
 const url = n => "https://github.com/example/app/pull/" + n;
 const feed = (...nodes) => ({ nodes });
@@ -24,12 +24,23 @@ function pr(number = 1) {
 function setup(...requested) {
   const direct = new Map();
   const file = { contents: JSON.stringify([url(99)]) };
-  const api = async (_, args) => {
+  const calls = [];
+  let t3Handler = async () => ({ stdout: JSON.stringify({ threadId: "mcp:19346122-9359-4309-bcb9-862bac3c39cc" }) });
+  const api = async (bin, args) => {
+    calls.push({ bin, args });
+    if (bin === "t3") return t3Handler(args);
     const target = args.find(a => a.startsWith("url="))?.slice(4);
     const data = { viewer: { login: "me" }, search: feed(...requested), resource: direct.get(target) };
     return { stdout: JSON.stringify({ data }) };
   };
-  return { requested, direct, file, ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh", 3, 20) };
+  return {
+    requested,
+    direct,
+    file,
+    calls,
+    setT3Handler(fn) { t3Handler = fn; },
+    ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh", "t3", "/proj", 3, 20),
+  };
 }
 const done = (p, outcome = "held") => ({ url: p.url, reviewedHead: p.headSha, outcome, concerns: "retry race" });
 
@@ -235,4 +246,43 @@ test("nextDispatchKey gives each retry attempt a distinct key and stops at the a
   assert.equal(keys.slice(0, 3).every(Boolean), true);
   assert.equal(new Set(keys.slice(0, 3)).size, 3);
   assert.deepEqual(keys.slice(3), [null, null]);
+});
+
+test("decision thread ID validation accepts T3 workflow and top-level IDs and rejects unsafe strings", () => {
+  const q = setup();
+  for (const id of [
+    `workflow:${"a".repeat(64)}`,
+    `mcp:launch:${"f".repeat(64)}`,
+    "mcp:19346122-9359-4309-bcb9-862bac3c39cc",
+    "19346122-9359-4309-bcb9-862bac3c39cc",
+  ]) {
+    assert.equal(q.isDecisionThreadId(id), true);
+  }
+  for (const bad of ["", "workflow:short", "../other", "mcp:19346122/foo", "https://example.com", null, 42]) {
+    assert.equal(q.isDecisionThreadId(bad), false);
+  }
+});
+
+test("openDecisionThread launches a listed top-level thread and falls back cleanly on errors", async () => {
+  const q = setup();
+  const meta = { url: url(5), repo: "example/app", number: 5, headSha: "b".repeat(40) };
+  const items = [{ url: url(5), title: "Decision needed · app #5 · Start\nrollout?", kind: "escalation", summary: "Recommend holding." }];
+  const reviewThreadId = `workflow:${"c".repeat(64)}`;
+
+  const launched = await q.openDecisionThread(meta, items, "Full recap here.", reviewThreadId);
+  assert.equal(launched, "mcp:19346122-9359-4309-bcb9-862bac3c39cc");
+  const call = q.calls.at(-1);
+  assert.equal(call.bin, "t3");
+  assert.deepEqual(call.args.slice(0, 6), [
+    "thread", "start", "--title", "Decision needed · app #5 · Start rollout?", "--json", "/proj",
+  ]);
+  assert.ok(call.args[6].includes(url(5)));
+  assert.ok(call.args[6].includes(reviewThreadId));
+  assert.equal(q.formatDecisionTitle(meta, [{ title: "   " }]), "Decision needed · example/app#5");
+
+  q.setT3Handler(async () => ({ stdout: JSON.stringify({ threadId: "../bad" }) }));
+  assert.equal(await q.openDecisionThread(meta, items, "Full recap here.", reviewThreadId), null);
+
+  q.setT3Handler(async () => { throw Error("server unavailable"); });
+  assert.equal(await q.openDecisionThread(meta, items, "Full recap here.", reviewThreadId), null);
 });
