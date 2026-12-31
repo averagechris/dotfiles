@@ -27,6 +27,7 @@ const T3_BIN = "/Users/chris/.t3/bin/t3";
 const PROJECT_PATH = "/Users/chris/sureapp";
 const EXPECTED_GH_LOGIN = "averagechris";
 const skipFile = "/Users/chris/.local/state/t3-review-queue/skip.json";
+const teamsFile = "/Users/chris/.local/state/t3-review-queue/teams.json";
 const TERMINAL_CHECK_STATES = new Set(["SUCCESS", "FAILURE", "ERROR"]);
 const MAX_CONCURRENT_REVIEWS = 3;
 const MAX_ATTEMPTS_PER_FINGERPRINT = 3;
@@ -110,6 +111,9 @@ const drawAstra = (url: string) =>
 
 const isPrUrl = (url: unknown): url is string =>
   typeof url === "string" && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(url);
+
+const isTeamSlug = (team: unknown): team is string =>
+  typeof team === "string" && /^[\w.-]+\/[\w.-]+$/.test(team);
 
 const Hold = Schema.Struct({
   headSha: Schema.String,
@@ -247,16 +251,20 @@ const fields = `
   }
 `;
 
-const readPrs = async (url?: string): Promise<Node[]> => {
+const readPrs = async (url?: string, team?: string): Promise<Node[]> => {
+  const searchQuery = team
+    ? `is:pr is:open archived:false -author:${EXPECTED_GH_LOGIN} team-review-requested:${team}`
+    : `is:pr is:open archived:false user-review-requested:${EXPECTED_GH_LOGIN}`;
   const query = url
     ? `query($url: URI!) { viewer { login } resource(url: $url) { ...QueueFields } }`
-    : `{ viewer { login }
-        search(query: "is:pr is:open archived:false user-review-requested:${EXPECTED_GH_LOGIN}", type: ISSUE, first: 50) {
+    : `query($searchQuery: String!) { viewer { login }
+        search(query: $searchQuery, type: ISSUE, first: 50) {
           nodes { ...QueueFields }
         }
       }`;
   const { stdout } = await execFileAsync(GH_BIN, [
-    "api", "graphql", "-f", `query=${query}\n${fields}`, ...(url ? ["-f", `url=${url}`] : []),
+    "api", "graphql", "-f", `query=${query}\n${fields}`,
+    ...(url ? ["-f", `url=${url}`] : ["-f", `searchQuery=${searchQuery}`]),
   ], { timeout: 30_000, maxBuffer: 8 * 1024 * 1024 });
   const { data, errors } = JSON.parse(stdout);
   if (errors?.length || data?.viewer?.login !== EXPECTED_GH_LOGIN) throw Error("Could not verify the review queue");
@@ -288,10 +296,18 @@ async function scan(previous: Tracked) {
   if (!Array.isArray(exclusions) || !exclusions.every(isPrUrl)) {
     throw Error("Expected skip.json to contain an array of GitHub PR URLs");
   }
+  const rawTeams: unknown = existsSync(teamsFile) ? JSON.parse(readFileSync(teamsFile, "utf8")) : [];
+  if (!Array.isArray(rawTeams) || !rawTeams.every(isTeamSlug)) {
+    throw Error("Expected teams.json to contain an array of org/team slugs");
+  }
+  const teams = [...new Set(rawTeams)];
   const skipped = new Set(exclusions);
   const capturedAt = new Date().toISOString();
-  const requests = await readPrs();
-  const byUrl = new Map(requests.map(pr => [pr.url, pr]));
+  const [directRequests, ...teamRequests] = await Promise.all([
+    readPrs(),
+    ...teams.map((team) => readPrs(undefined, team)),
+  ]);
+  const byUrl = new Map([...directRequests, ...teamRequests.flat()].map((pr) => [pr.url, pr]));
   const tracked: Tracked = {};
   // A missing request is normal after commenting. Retain the hold on a transient lookup failure.
   await Promise.all(Object.entries(previous).map(async ([url, entry]) => {
