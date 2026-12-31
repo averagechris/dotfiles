@@ -4,20 +4,14 @@
   pkgs,
   ...
 }: let
-  grammar = pkgs.tree-sitter.buildGrammar {
-    language = "blood";
-    version = "0.1.0";
-    src = pkgs.blood.grammarSource;
-    location = "editors/tree-sitter";
-    generate = true;
-  };
+  grammar = pkgs.blood.tree-sitter-blood;
 in {
   imports = [./agent-skills.nix];
 
   home.packages = [pkgs.blood];
 
   dotfiles.agentSkills.blood = {
-    source = "${pkgs.blood}/libexec/blood/share/skill";
+    source = pkgs.blood.skill;
     targets = ["opencode" "codex" "claude-code"];
     extraText = ''
       ## Local installation

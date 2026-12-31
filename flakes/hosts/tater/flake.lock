@@ -142,6 +142,7 @@
     "base-lib": {
       "inputs": {
         "agenix": "agenix",
+        "blood-nix": "blood-nix",
         "darwin": "darwin",
         "deploy-rs": "deploy-rs",
         "flake-utils": "flake-utils",
@@ -160,6 +161,27 @@
         "type": "path"
       },
       "parent": []
+    },
+    "blood-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "base-lib",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798671946,
+        "narHash": "sha256-QIuLVYYxpKeUQS+7URLiB0y2RUfHO721qW+XK3RK+CU=",
+        "owner": "averagechris",
+        "repo": "blood-nix",
+        "rev": "c32d010699789cf1fe9588526ec3ed8d7d972404",
+        "type": "github"
+      },
+      "original": {
+        "owner": "averagechris",
+        "repo": "blood-nix",
+        "type": "github"
+      }
     },
     "crane": {
       "locked": {

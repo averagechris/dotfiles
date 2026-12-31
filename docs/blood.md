@@ -5,11 +5,12 @@ switch installs `blood` and `blood-dev`. Skip the upstream installer, the
 `~/.blood/bin` PATH edit and `blood update`. Nix keeps the release binaries
 beside their precompiled standard library, guides and migrations.
 
-Both Macs need Xcode Command Line Tools. The wrapper defaults `BLOOD_CC` to
-`/usr/bin/clang` on macOS. On tater, Nix patches the Linux loader and supplies
-Clang just for Blood. A project can override `BLOOD_CC`.
+The [Blood Nix fork](https://github.com/averagechris/blood-nix) supplies
+the compiler and tools through its overlay. It shares the host's nixpkgs,
+including Clang and the macOS SDK. On Linux it patches the loader and rebuilds
+the standard library for the patched compiler. A project can override `BLOOD_CC`.
 
-Home Manager installs the release's [Blood skill](https://github.com/anomalyco/blood/tree/dev/skills/blood)
+Home Manager installs the compiler's Nix-managed skill
 with its examples and references. OpenCode gets it on all three hosts, Codex on
 both Macs and Claude Code on suremac. [Helix](helix.md) starts `blood lsp` for
 `.blood` files and uses the Blood Tree-sitter grammar for highlighting and indentation.
@@ -43,15 +44,21 @@ blood build -o ./hello
 
 ## Updates
 
-Run `update-flakes` with no arguments. It checks [Blood releases](https://github.com/anomalyco/blood/releases)
-and updates both platform archives and the source hash together. The compiler,
-standard library, skill and Helix grammar follow the same release. The next
-host switch installs the update.
+Run `update-flakes` with no arguments. It refreshes the fork and selects the
+newest stable [Blood release](https://github.com/anomalyco/blood/releases)
+available in the locked catalog after the [seven-day cooldown](manual-package-updates.md#cooldowns).
+The fork verifies release attestations and tests new entries. Its default
+compiler can stay pinned while dotfiles advances. A missing release is skipped
+and a fresh pin stays in place while the fork supports it. If the fork raises
+its security floor above the pin, the build stops. Review the new release
+before using `update-flakes --manual-packages-only --manual-package blood --ignore-cooldown`.
 
-The [usual seven-day cooldown](manual-package-updates.md#cooldowns) applies.
-If the current pin is newer than the eligible releases, the updater keeps it.
-Use `update-flakes --check` to preview changes.
+Use `update-flakes --check` to preview changes. To update only Blood from
+the current catalog, run `update-flakes --manual-packages-only --manual-package blood`.
 
-The wrapper defaults `BLOOD_TOOLCHAIN_AUTO=0` so opening a project cannot
-automatically download a missing compiler. For a one-off compatibility check,
-`BLOOD_TOOLCHAIN=local blood check` ignores the project pin.
+Review the fork revision and the upstream skill changes before switching.
+The compiler, standard library, skill and Helix grammar follow the version in
+`flakes/base-lib/packages/blood.nix`. The next host switch installs them together.
+
+The wrapper defaults `BLOOD_TOOLCHAIN` to `local` and blocks self-updates.
+Use the project's Nix development shell to follow a project-specific compiler pin.

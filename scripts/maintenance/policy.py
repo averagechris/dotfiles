@@ -13,7 +13,7 @@ SHARED_NODES = (
     "nixos-hardware", "disko", "fleet", "fleet-cli",
     "rdny", "hyprland", "Hyprspace", "hypridle", "anyrun",
     "pip-chrome-extension", "t3-code-nix", "memo", "starship-jj",
-    "linear-cli", "titlecase",
+    "linear-cli", "titlecase", "blood-nix",
 )
 ASSIGNMENT = re.compile(r'\b(version|hash)\s*=\s*"([^"\n]*)"\s*;')
 

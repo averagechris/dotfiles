@@ -30,6 +30,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-utils.follows = "flake-utils";
     };
+    blood-nix = {
+      url = "github:averagechris/blood-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     opencode = {
       url = "github:anomalyco/opencode/v2";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -62,6 +66,11 @@
   in {
     # Export library functions
     lib = {
+      bloodVersions = let
+        inherit (inputs.blood-nix.legacyPackages.x86_64-linux) bloodReleases;
+      in
+        builtins.attrNames (nixpkgs.lib.filterAttrs (version: pkg: nixpkgs.lib.versionAtLeast version pkg.oldestPin) bloodReleases);
+
       inherit (lib) mkHost mkNixosHost mkDarwinHost mkDeploy mkDeploy' mkSpecialArgs specialArgs dotfiles_lib mkHyprlandConfigCheck mergeFlakeChecks;
     };
 
