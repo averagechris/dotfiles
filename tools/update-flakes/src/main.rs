@@ -52,6 +52,7 @@ struct ManualPackage {
     latest: LatestSource,
     #[serde(default)]
     assets: Vec<ArchiveAsset>,
+    version_catalog: Option<String>,
     #[serde(default)]
     note: Option<String>,
 }
@@ -97,7 +98,7 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let repo_root = find_repo_root()?.canonicalize()?;
-    let mut config = parse_args(&repo_root)?;
+    let config = parse_args(&repo_root)?;
 
     env::set_current_dir(&repo_root)?;
 
@@ -115,12 +116,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!();
 
-    if config.update_flakes {
-        update_all_flakes(&repo_root, &config)?;
-    }
+    let candidate = config
+        .update_flakes
+        .then(|| update_all_flakes(&repo_root, &config))
+        .transpose()?;
 
     if config.update_manual_packages {
-        update_manual_packages(&repo_root, &mut config)?;
+        let catalog_root = candidate
+            .as_ref()
+            .map_or(repo_root.as_path(), |dir| dir.path());
+        update_manual_packages(&repo_root, catalog_root, &config)?;
     }
 
     if config.check_only {
@@ -278,7 +283,10 @@ fn find_repo_root() -> Result<PathBuf, Box<dyn std::error::Error>> {
     }
 }
 
-fn update_all_flakes(repo_root: &Path, config: &Config) -> Result<(), Box<dyn std::error::Error>> {
+fn update_all_flakes(
+    repo_root: &Path,
+    config: &Config,
+) -> Result<tempfile::TempDir, Box<dyn std::error::Error>> {
     let policy_path = repo_root.join("maintenance/policy.json");
     let policy_file = fs::File::open(policy_path)?;
     if config.check_only {
@@ -349,7 +357,7 @@ fn update_all_flakes(repo_root: &Path, config: &Config) -> Result<(), Box<dyn st
             staged.persist(target)?;
         }
     }
-    Ok(())
+    Ok(snapshot)
 }
 
 fn github_flake_config() -> Option<OsString> {
@@ -757,7 +765,8 @@ fn input_ref_from_lock(
 
 fn update_manual_packages(
     repo_root: &Path,
-    config: &mut Config,
+    catalog_root: &Path,
+    config: &Config,
 ) -> Result<(), Box<dyn std::error::Error>> {
     log_info("=== Updating manifest-enrolled manual packages ===");
     let manifest_path = absolutize(repo_root, &config.manifest_path);
@@ -788,7 +797,7 @@ fn update_manual_packages(
             }
             continue;
         }
-        update_archive_package(repo_root, config, &package, package_selected)?;
+        update_archive_package(repo_root, catalog_root, config, &package, package_selected)?;
     }
     println!();
     Ok(())
@@ -796,6 +805,7 @@ fn update_manual_packages(
 
 fn update_archive_package(
     repo_root: &Path,
+    catalog_root: &Path,
     config: &Config,
     package: &ManualPackage,
     package_selected: bool,
@@ -805,7 +815,34 @@ fn update_archive_package(
     let current_version = extract_nix_string_attr(&current_text, "version")
         .ok_or_else(|| format!("{} has no version attribute", package.file.display()))?;
 
-    let release = resolve_target_version(config, package, package_selected, &current_version)?;
+    let versions: Option<HashSet<String>> = if let Some(catalog) = &package.version_catalog {
+        let output = capture_command(Command::new("nix").current_dir(catalog_root).args([
+            "eval",
+            "--json",
+            "--no-update-lock-file",
+            catalog,
+        ]))?;
+        Some(serde_json::from_str(&output.stdout)?)
+    } else {
+        None
+    };
+    let release = resolve_target_version(
+        config,
+        package,
+        package_selected,
+        &current_version,
+        versions.as_ref(),
+    )?;
+    let target = release.as_ref().map_or(&current_version, |r| &r.version);
+    if versions
+        .as_ref()
+        .is_some_and(|available| !available.contains(target))
+    {
+        return Err(format!(
+            "{} {target} is unavailable in the locked catalog. Review the supported releases before selecting a replacement.",
+            package.name
+        ).into());
+    }
     let Some(release) = release else {
         return Ok(());
     };
@@ -897,6 +934,7 @@ fn resolve_target_version(
     package: &ManualPackage,
     package_selected: bool,
     current_version: &str,
+    versions: Option<&HashSet<String>>,
 ) -> Result<Option<GithubRelease>, Box<dyn std::error::Error>> {
     if let Some(version) = config.manual_versions.get(&package.name) {
         return Ok(Some(GithubRelease {
@@ -929,6 +967,7 @@ fn resolve_target_version(
                     strip_prefix.as_deref(),
                     min_age_days,
                     current_version,
+                    versions,
                 ),
                 Err(err) => {
                     log_warn(&format!(
@@ -953,6 +992,7 @@ fn select_github_release(
     strip_prefix: Option<&str>,
     min_age_days: Option<i64>,
     current_version: &str,
+    versions: Option<&HashSet<String>>,
 ) -> Result<Option<GithubRelease>, Box<dyn std::error::Error>> {
     let mut newest_non_prerelease: Option<GithubRelease> = None;
     for release in releases {
@@ -971,6 +1011,9 @@ fn select_github_release(
         // Stop at the current pin, even if it is still inside the cooldown.
         if candidate.version == current_version {
             return Ok(Some(candidate));
+        }
+        if versions.is_some_and(|available| !available.contains(&candidate.version)) {
+            continue;
         }
         if newest_non_prerelease.is_none() {
             newest_non_prerelease = Some(candidate.clone());
@@ -1028,10 +1071,25 @@ fn cooldown_never_searches_past_the_current_pin() {
         serde_json::json!({"tag_name": "v2", "published_at": "2020-01-01T00:00:00Z"}),
     ];
     for (current, expected) in [("3", "3"), ("2", "2"), ("1", "2")] {
-        let chosen = select_github_release("example", &releases, Some("v"), Some(7), current)
+        let chosen = select_github_release("example", &releases, Some("v"), Some(7), current, None)
             .unwrap()
             .unwrap();
         assert_eq!(chosen.version, expected);
+    }
+}
+
+#[test]
+fn catalog_limits_upgrades_and_search_stops_at_the_current_pin() {
+    let releases = ["v4", "v3", "v2", "v1"]
+        .map(|tag| serde_json::json!({"tag_name": tag, "published_at": "2020-01-01T00:00:00Z"}));
+    for days in [Some(7), None] {
+        let select = |available: &[&str]| {
+            let versions = available.iter().map(|s| s.to_string()).collect();
+            select_github_release("example", &releases, Some("v"), days, "2", Some(&versions))
+        };
+        assert_eq!(select(&["2", "3"]).unwrap().unwrap().version, "3");
+        assert_eq!(select(&["1", "2"]).unwrap().unwrap().version, "2");
+        assert_eq!(select(&["1"]).unwrap().unwrap().version, "2");
     }
 }
 

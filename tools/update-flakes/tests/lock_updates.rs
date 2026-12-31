@@ -43,18 +43,16 @@ fn commit(dir: &Path) {
     );
 }
 
-fn update(repo: &Path, check: bool) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_update-flakes"));
-    command
+fn update(repo: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_update-flakes"))
         .current_dir(repo)
         .env("DOTFILES_REPO_ROOT", repo)
         .env("GH_TOKEN", "fixture-local-token")
         .env("TMPDIR", repo.parent().unwrap().join("scratch ?"))
-        .arg("--no-manual-packages");
-    if check {
-        command.arg("--check");
-    }
-    command.output().unwrap()
+        .args(["--manual-version", "fixture=2"])
+        .args(args)
+        .output()
+        .unwrap()
 }
 
 #[test]
@@ -175,18 +173,31 @@ fn check_predicts_apply_in_a_relative_worktree() {
     let worktree = temp.path().join("worktree");
     fs::create_dir(temp.path().join("scratch ?")).unwrap();
     fs::create_dir(&upstream).unwrap();
-    fs::write(upstream.join("flake.nix"), "{ outputs = { self }: {}; }").unwrap();
+    fs::write(
+        upstream.join("flake.nix"),
+        r#"{ outputs = { self }: { lib.versions = [ "1" ]; }; }"#,
+    )
+    .unwrap();
     run(&upstream, "git", &["init", "-q"]);
     commit(&upstream);
 
     fs::create_dir_all(repo.join("child")).unwrap();
+    fs::write(repo.join("package.nix"), r#"version = "1";"#).unwrap();
+    fs::write(
+        repo.join("manual-package-updates.json"),
+        r#"{"packages":[{
+        "name":"fixture","enabled":true,"kind":"archive","file":"package.nix",
+        "latest":{"kind":"manual"},"versionCatalog":"path:./child#lib.versions"
+    }]}"#,
+    )
+    .unwrap();
     fs::create_dir(repo.join("maintenance")).unwrap();
     let root_flake = "{ inputs.child.url = \"path:./child\"; outputs = { self, child }: {}; }";
     fs::write(repo.join("flake.nix"), root_flake).unwrap();
     fs::write(
         repo.join("child/flake.nix"),
         format!(
-            "{{ inputs.upstream.url = \"git+file://{}\"; outputs = {{ self, upstream }}: {{}}; }}",
+            "{{ inputs.upstream.url = \"git+file://{}\"; outputs = {{ self, upstream }}: {{ inherit (upstream) lib; }}; }}",
             upstream.display()
         ),
     )
@@ -228,11 +239,18 @@ fn check_predicts_apply_in_a_relative_worktree() {
     let root = worktree.join("flake.lock");
     let child = worktree.join("child/flake.lock");
     let before = [fs::read(&root).unwrap(), fs::read(&child).unwrap()];
-    fs::write(upstream.join("extra"), "New upstream revision").unwrap();
+    fs::write(
+        upstream.join("flake.nix"),
+        r#"{ outputs = { self }: { lib.versions = [ "1" "2" ]; }; }"#,
+    )
+    .unwrap();
     commit(&upstream);
     let revision = run(&upstream, "git", &["rev-parse", "HEAD"]);
 
-    let check = assert_success(update(&worktree, true));
+    let check = assert_success(update(&worktree, &["--check"]));
+    let package = worktree.join("package.nix");
+    assert!(check.contains("fixture: 1 -> 2"), "{check}");
+    assert_eq!(fs::read_to_string(&package).unwrap(), r#"version = "1";"#);
     assert!(
         check.contains("Updates available for child: upstream"),
         "{check}"
@@ -248,29 +266,74 @@ fn check_predicts_apply_in_a_relative_worktree() {
 
     // A parent failure must leave both original locks in place.
     fs::write(worktree.join("flake.nix"), "invalid expression").unwrap();
-    assert!(!update(&worktree, false).status.success());
+    assert!(!update(&worktree, &[]).status.success());
     assert_eq!(
         [fs::read(&root).unwrap(), fs::read(&child).unwrap()],
         before
     );
     fs::write(worktree.join("flake.nix"), root_flake).unwrap();
 
-    assert_success(update(&worktree, false));
+    assert_success(update(&worktree, &[]));
+    assert_eq!(fs::read_to_string(&package).unwrap(), r#"version = "2";"#);
     for path in [&root, &child] {
         let lock: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
         assert_eq!(lock["nodes"]["upstream"]["locked"]["rev"], revision.trim());
     }
-    let check = assert_success(update(&worktree, true));
+    let manual = assert_success(update(&worktree, &["--manual-packages-only", "--check"]));
+    assert!(manual.contains("fixture is up to date"), "{manual}");
+    let check = assert_success(update(&worktree, &["--check"]));
     assert!(check.contains("child is up to date"), "{check}");
     assert!(check.contains("top-level is up to date"), "{check}");
 
     fs::remove_file(&child).unwrap();
-    let check = assert_success(update(&worktree, true));
+    let check = assert_success(update(&worktree, &["--check"]));
     assert!(
         check.contains("Updates available for child: <new lock file>"),
         "{check}"
     );
     assert!(!child.exists());
-    assert_success(update(&worktree, false));
+    assert_success(update(&worktree, &[]));
     assert!(child.is_file());
+}
+
+#[test]
+fn an_obsolete_pin_missing_from_the_release_page_cannot_be_kept() {
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path();
+    fs::write(root.join("package.nix"), r#"version = "1";"#).unwrap();
+    fs::write(
+        root.join("manual-package-updates.json"),
+        r#"{"packages":[{
+        "name":"fixture","enabled":true,"kind":"archive","file":"package.nix",
+        "latest":{"kind":"github-release","owner":"test","repo":"test"},
+        "cooldown":true,"versionCatalog":"path:.#lib.versions"
+    }]}"#,
+    )
+    .unwrap();
+    for (tool, response) in [
+        ("nix", r#"["2"]"#),
+        (
+            "gh",
+            r#"[{"tag_name":"2","published_at":"2099-01-01T00:00:00Z"}]"#,
+        ),
+    ] {
+        let path = root.join(tool);
+        fs::write(&path, format!("#!/bin/sh\necho '{response}'\n")).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_update-flakes"));
+    cmd.env("PATH", root)
+        .env("DOTFILES_REPO_ROOT", root)
+        .args(["--manual-packages-only", "--check"]);
+    let output = cmd.output().unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("fixture 1 is unavailable"));
+    let upgrade = assert_success(cmd.arg("--ignore-cooldown").output().unwrap());
+    assert!(upgrade.contains("fixture: 1 -> 2"), "{upgrade}");
+    let invalid = cmd
+        .args(["--manual-version", "fixture=3"])
+        .output()
+        .unwrap();
+    assert!(!invalid.status.success());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("fixture 3 is unavailable"));
 }

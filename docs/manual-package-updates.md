@@ -61,6 +61,12 @@ The updater prefetches the manifest's release asset URLs with
 `nix store prefetch-file --json` and rewrites the package `version` plus fixed
 hashes in the referenced Nix file.
 
+A package can set `versionCatalog` to a local flake output listing the versions
+it supports. Blood uses the fork's verified releases at or above its security
+floor. The fork owns the hashes, so the manifest lists no assets for Blood.
+Check and apply use the candidate locks. Manual-only updates use the current
+locks. Even an explicit version or a cooldown override must be in the catalog.
+
 By default, `update-flakes` captures noisy child command output and prints only a
 compact progress summary plus actionable skips or failures. Pass `--show-output`
 or set `UPDATE_FLAKES_SHOW_OUTPUT=1` to stream full `nix flake update` output
@@ -95,7 +101,7 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 | Package | File | Status |
 | --- | --- | --- |
-| [`blood`](blood.md) | `flakes/base-lib/packages/blood.nix` | Automatic GitHub releases, including the Helix grammar |
+| [`blood`](blood.md) | `flakes/base-lib/packages/blood.nix` | Stable releases in the locked Blood catalog, including the skill and Helix grammar |
 | `notion-cli` | `flakes/base-lib/packages/notion-cli.nix` | Enabled; requires explicit `--manual-version` |
 | `helium-bin` | `flakes/base-lib/packages/helium-bin.nix` | Enabled; latest version from GitHub releases |
 | `pup` | `flakes/base-lib/packages/pup.nix` | Enabled; requires explicit `--manual-version` |
@@ -103,7 +109,7 @@ Use `--ignore-cooldown` only after reviewing fresh upstream releases.
 
 ## Maintained fork inputs
 
-Keep the maintained forks (`linear-cli`, `starship-jj`, `zeroclaw`) and
+Keep the maintained forks (`blood-nix`, `linear-cli`, `starship-jj`, `zeroclaw`) and
 other GitHub tools at the same merged revisions in the root
 lock and every standalone host or shared-module lock that consumes them.
 Thorny pins both `memo` and `zeroclaw` by revision in
