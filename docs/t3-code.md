@@ -187,10 +187,13 @@ older card, while approvals are retired on the next scan once verified against
 GitHub's current head.
 
 Keep exclusions in `~/.local/state/t3-review-queue/skip.json` as a local JSON
-array of GitHub PR URLs. Each weekday scan reads this optional file. An
-invalid list stops the scan before any review starts. Home Manager leaves
-the list and T3's journal alone. The workflow assigns about a third of
-eligible first reviews an extra Astra reviewer. Run `~/.local/state/t3-review-queue/astra-report.py` to read
+array of GitHub PR URLs, and optional opted-in team review queues in
+`~/.local/state/t3-review-queue/teams.json` as a local JSON array of
+`org/team-slug` strings (queried with `-author:averagechris` alongside direct
+review requests). Each weekday scan reads these optional files. An invalid list
+stops the scan before any review starts. Home Manager leaves both lists and
+T3's journal alone. The workflow assigns about a third of eligible first
+reviews an extra Astra reviewer. Run `~/.local/state/t3-review-queue/astra-report.py` to read
 the trial results from the local journal. Keep its output private.
 
 ### Activation and alerts

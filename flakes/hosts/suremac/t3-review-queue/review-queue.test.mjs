@@ -9,7 +9,7 @@ import test from "node:test";
 const source = stripTypeScriptTypes(readFileSync(new URL("./review-queue.ts", import.meta.url), "utf8"));
 const core = source.slice(source.indexOf("const drawAstra"), source.indexOf("const Hold")) +
   source.slice(source.indexOf("const fields ="), source.indexOf("const isChicagoWeekday"));
-const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN", "T3_BIN", "PROJECT_PATH", "MAX_ATTEMPTS_PER_FINGERPRINT", "MAX_SIBLING_CONTEXT",
+const makeQueue = new Function("createHash", "execFileAsync", "existsSync", "readFileSync", "skipFile", "teamsFile", "TERMINAL_CHECK_STATES", "EXPECTED_GH_LOGIN", "GH_BIN", "T3_BIN", "PROJECT_PATH", "MAX_ATTEMPTS_PER_FINGERPRINT", "MAX_SIBLING_CONTEXT",
   core + "\nreturn { scan, scanSinglePr, reconcileTracked, activePrUrlsFromRuns, nextDispatchKey, recordCompleted, drawAstra, isDecisionThreadId, formatDecisionTitle, openDecisionThread };");
 
 const url = n => "https://github.com/example/app/pull/" + n;
@@ -23,23 +23,32 @@ function pr(number = 1) {
 }
 function setup(...requested) {
   const direct = new Map();
+  const teamRequested = new Map();
   const file = { contents: JSON.stringify([url(99)]) };
+  const teams = { contents: null };
   const calls = [];
   let t3Handler = async () => ({ stdout: JSON.stringify({ threadId: "mcp:19346122-9359-4309-bcb9-862bac3c39cc" }) });
   const api = async (bin, args) => {
     calls.push({ bin, args });
     if (bin === "t3") return t3Handler(args);
     const target = args.find(a => a.startsWith("url="))?.slice(4);
-    const data = { viewer: { login: "me" }, search: feed(...requested), resource: direct.get(target) };
+    const searchQuery = args.find(a => a.startsWith("searchQuery="))?.slice(12) ?? "";
+    const teamMatch = searchQuery.match(/team-review-requested:(\S+)/);
+    const searchNodes = teamMatch ? (teamRequested.get(teamMatch[1]) ?? []) : requested;
+    const data = { viewer: { login: "me" }, search: feed(...searchNodes), resource: direct.get(target) };
     return { stdout: JSON.stringify({ data }) };
   };
+  const exists = (p) => (p === "teams.json" ? teams.contents !== null : true);
+  const read = (p) => (p === "teams.json" ? teams.contents : file.contents);
   return {
     requested,
+    teamRequested,
     direct,
     file,
+    teams,
     calls,
     setT3Handler(fn) { t3Handler = fn; },
-    ...makeQueue(createHash, api, () => true, () => file.contents, "skip.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh", "t3", "/proj", 3, 20),
+    ...makeQueue(createHash, api, exists, read, "skip.json", "teams.json", new Set(["SUCCESS","FAILURE","ERROR"]), "me", "gh", "t3", "/proj", 3, 20),
   };
 }
 const done = (p, outcome = "held") => ({ url: p.url, reviewedHead: p.headSha, outcome, concerns: "retry race" });
@@ -285,4 +294,23 @@ test("openDecisionThread launches a listed top-level thread and falls back clean
 
   q.setT3Handler(async () => { throw Error("server unavailable"); });
   assert.equal(await q.openDecisionThread(meta, items, "Full recap here.", reviewThreadId), null);
+});
+
+test("scan includes opted-in team review requests, deduplicates them, and refuses malformed teams.json", async () => {
+  const directPr = pr(1);
+  const teamPr = pr(2);
+  const q = setup(directPr);
+  q.teamRequested.set("example/approvers", [directPr, teamPr]);
+  q.teams.contents = JSON.stringify(["example/approvers", "example/approvers"]);
+
+  const res = await q.scan({});
+  assert.deepEqual(res.changed.map(p => p.number).sort(), [1, 2]);
+  const teamCall = q.calls.find(c => c.args.some(a => a.includes("team-review-requested:example/approvers")));
+  assert.ok(teamCall);
+  assert.ok(teamCall.args.some(a => a.includes("-author:me")));
+
+  for (const bad of ["example/approvers", null, {}, [123], ["no-slash"], ["org/team with space"]]) {
+    q.teams.contents = JSON.stringify(bad);
+    await assert.rejects(q.scan({}), /teams.json/);
+  }
 });

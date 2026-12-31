@@ -9,7 +9,7 @@ Keep the team unblocked and shipping fast. Give authors concrete, proportional f
 
 ## 1. Refresh and triage the queue
 
-- Find open PRs requesting review from the intended GitHub account across repos, including drafts (`is:pr is:open user-review-requested:@me`). Confirm per-PR state directly because search can lag, and include PRs added by link. Maintain a per-PR ledger in the thread (reviewed SHA, open Round 1 findings, settled author decisions, submitted review count, pending user decisions, and which seat originated each posted finding or dismissed hold).
+- Find open PRs requesting review from the intended GitHub account across repos, including drafts (`is:pr is:open user-review-requested:@me`), plus any opted-in team review requests listed in `~/.local/state/t3-review-queue/teams.json` (`is:pr is:open -author:@me team-review-requested:<org/team>`). Confirm per-PR state directly because search can lag, and include PRs added by link. Maintain a per-PR ledger in the thread (reviewed SHA, open Round 1 findings, settled author decisions, submitted review count, pending user decisions, and which seat originated each posted finding or dismissed hold).
 - On a scheduled pass, reuse the prior recap for unchanged PRs unless new checks or discussion could change the verdict. `"Just list them"` is lookup-only; `"draft only"` keeps all output in-session with zero GitHub writes.
 - **Triage every PR before launching any seat:**
   - **Stale or superseded draft:** Draft that is DIRTY, red CI, >30 days old, or already superseded on `main` -> **0 seats.** Check `main`/ADRs/PRs directly and add a 1-line recap entry recommending close with evidence.
