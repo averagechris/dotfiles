@@ -435,6 +435,19 @@ This follows the host flake's `nixpkgs`. Bump it with `nix flake update rdny` in
 `flakes/hosts/suremac` (and `flakes/hosts/tater`), plus the matching nested
 nodes in the root `flake.lock`.
 
+## Review Lens
+
+After switching to the suremac configuration, run `install-review-lens` to
+install or update Review Lens. It fetches the private flake over GitHub SSH
+under your account, so the public host build needs no access to it. Use the
+same command for updates to keep the Nix profile binary, app icon, and sync
+scripts on the same revision.
+
+Run `review-lens-sync` to build a snapshot from local T3 review history and
+GitHub. This requires a signed-in `gh`. Open `~/Applications/Review Lens.app`
+in Finder or run `review-lens` in a terminal. If the app is already open,
+choose **Reload snapshot** after syncing. The Queue tab refreshes on its own.
+
 ## Sure tools via `nix profile`
 
 Private sureapp flakes (`surecraft-cli`, `suremise`) are installed
