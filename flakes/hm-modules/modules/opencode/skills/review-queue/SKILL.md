@@ -41,7 +41,7 @@ The owner authorizes automatic approvals and qualifying technical comments on th
 
 ## 5. Posting rules and universal pre-post gate
 
-- **Keep internal holds private.** Leaving approval to Chris says nothing about whether he wants the author to wait. Never turn that into a personal objection, a promise to approve, or permission to merge. If there's nothing useful for the author, skip the comment-only review entirely. Flag verified blockers within the posting limits below, even when the blocker is why approval was withheld.
+- **Keep internal holds private.** Leaving approval to Chris says nothing about whether he wants the author to wait. Never turn that into a personal objection, a promise to approve, or permission to merge. Skip the comment-only review if there's nothing useful for the author or all you have is optional polish. Flag verified blockers within the posting limits below, even when the blocker is why approval was withheld.
 - **Anti-tennis cap:** Post at most **2 automated `COMMENTED` reviews per PR** (3rd only if Round 2 introduced a verified high-severity regression). Count prior `COMMENTED` reviews under the posting account from GitHub history before posting. After 2 comment passes, either approve or put a 1-line decision in the recap.
 - **Respect author pushback:** When an author declines a non-fatal suggestion with a reason, mark it settled in the ledger and do not re-raise it unless new evidence shows an agreed requirement is broken.
 - **Universal pre-post payload check (MANDATORY on ALL GitHub writes):** Do not load `impactful-writing` for PR review comments. Right before submitting, read the **entire rendered payload** (top-level review/approval body, every inline comment, and every reply) and verify all six rules:
