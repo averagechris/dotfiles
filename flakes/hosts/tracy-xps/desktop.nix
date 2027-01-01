@@ -37,9 +37,10 @@
   # The background service only needs set-timezone.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
-      if (subject.user !== "tracy" || !subject.local || !subject.active) return;
+      if (!subject.local || !subject.active) return;
       if (action.id === "org.freedesktop.timedate1.set-timezone")
         return polkit.Result.YES;
+      if (subject.user !== "tracy") return;
       if (action.id === "org.freedesktop.timedate1.set-time" ||
           action.id === "org.freedesktop.timedate1.set-ntp")
         return polkit.Result.AUTH_SELF_KEEP;

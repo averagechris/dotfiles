@@ -36,13 +36,16 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
 ## Time zone
 
 Plasma uses KDE's GeoIP service to estimate the time zone from the network's
-public IP. After connecting to a new unmetered network, allow up to five
+public IP. The first boot keeps Eastern time until a zone is detected or
+selected. After connecting to a new unmetered network, allow up to five
 minutes. A VPN, hotspot or inaccurate IP location can prevent a useful result.
 
 For a manual override, open **System Settings → Background Services**, turn
-off **Location-based System Time Zone**, and apply. Then choose the zone in
+off **Location-based System Time Zone**, and apply. If it still says
+**Running**, click **Stop Service** (the pause icon). Then choose the zone in
 **Date & Time → Time Zone**. Leave automatic clock synchronization on. Turn
-the background service back on to resume detection.
+the background service back on and click **Start Service** if needed to
+resume detection.
 
 Automatic zone changes need no prompt. Plasma's Date & Time panel also
 requests clock and network time permissions. Tracy can authorize those
