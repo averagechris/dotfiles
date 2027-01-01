@@ -53,6 +53,18 @@ function setup(...requested) {
 }
 const done = (p, outcome = "held") => ({ url: p.url, reviewedHead: p.headSha, outcome, concerns: "retry race" });
 
+test("a private hold stays quiet without a GitHub review until discussion changes", async () => {
+  const p = pr();
+  const q = setup(p);
+  const { changed } = await q.scan({});
+  const held = q.recordCompleted({}, changed, [{ ...done(changed[0]), concerns: "scope decision" }]);
+  const quiet = await q.scan(held);
+  assert.equal(quiet.changed.length, 0);
+  p.comments = feed({ id: "scope-update", viewerDidAuthor: false });
+  const next = await q.scan(quiet.tracked);
+  assert.equal(next.changed[0].hold.concerns, "scope decision");
+});
+
 test("a held PR disappears from requests, gets a fix and is approved without another request", async () => {
   const p = pr();
   const q = setup(p);

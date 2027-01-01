@@ -116,7 +116,13 @@ defensive bloat on internal tooling. A two-lane approval gate approves natural
 extensions by default once zero verified blockers remain (attaching non-blocking
 notes inline and binding `commit_id`), while holding brand-new architectural
 concepts for Chris with a short explainer, pressure test, and 1 to 2 smaller
-alternatives. Follow-up pushes run delta-only reviews with a cap of two
+alternatives. A pending decision stays in the private recap. The queue skips
+reviews that would only announce a hold or suggest minor polish. Public
+feedback distinguishes a question that needs an answer, a fix required
+before merge, and a step before rollout.
+Optional suggestions leave the author free to skip them without replying.
+
+Follow-up pushes run delta-only reviews with a cap of two
 automated comment-only reviews per PR, respecting explicit author pushback. A
 universal pre-post payload check runs across all GitHub text (top-level bodies,
 inline comments, and replies) to enforce first-person voice, zero attribution
