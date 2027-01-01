@@ -100,7 +100,7 @@ with `i915.enable_psr=0` in the boot editor before changing any defaults.
 
 Tailscale stays off until local setup. Use Tailscale SSH from a personal
 device signed into the same tailnet as the support user. The XPS needs
-to be awake, online and past disk unlock. OpenSSH stays off on Wi-Fi.
+to be awake, online and past disk unlock. OpenSSH stays off.
 
 ### Set the policy first
 
@@ -140,10 +140,9 @@ LAN and public internet connections remain possible.
 ### Enroll once on the XPS
 
 After booting the update, sign in locally as `chris`. Retire any old XPS
-entry in **Machines** after verifying its identity. Create a short-lived,
-single-use, non-ephemeral auth key with only `tag:tracy-xps`. Keep it out
-of the repository and shell history. Run this block once. Paste the key
-only at the hidden prompt.
+entry in **Machines** after verifying its identity. Run this block once to
+isolate the old state and start a [tagged login](https://tailscale.com/docs/features/tags).
+Open the sign-in link on your own device as the tag owner.
 
 ```bash
 sudo bash -e <<'ENROLL'
@@ -156,17 +155,15 @@ if test -d /var/lib/tailscale; then
 fi
 touch /var/lib/tracy-support/enabled
 systemctl start tailscaled
-read -rs -p 'One-time Tailscale key: ' key </dev/tty
-echo
-printf '%s' "$key" | tailscale up --auth-key=file:/dev/stdin --ssh --accept-routes=false --accept-dns=true
+tailscale login --advertise-tags=tag:tracy-xps --accept-routes=false
 ENROLL
 ```
 
-If authentication fails after the daemon starts, retry just the key prompt
-and `tailscale up` inside the same kind of root shell block with a fresh key.
-
 In **Machines**, verify the XPS has only the intended tag and no user
-identity. With MagicDNS on, run `ssh chris@tracy-xps` from your personal
+identity. If it differs, revoke the new device immediately. Once verified,
+run `sudo tailscale set --ssh` on the XPS.
+
+With MagicDNS on, run `ssh chris@tracy-xps` from your personal
 device and complete the browser check. Otherwise use the XPS Tailscale IP.
 Verify `ssh tracy@tracy-xps` fails and the XPS cannot connect to a known
 listening port on thorny's Tailscale IP. Repeat after a restart. To disable
