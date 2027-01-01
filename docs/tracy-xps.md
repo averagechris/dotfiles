@@ -17,7 +17,7 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    generations separately. Switching desktops does not erase them.
 3. Build the reviewed configuration. To stage a local build on the laptop,
    run `sudo nixos-rebuild boot --flake .#tracy-xps` from its updated checkout.
-   The next boot disables SSH. Keep the disk passphrase available and test
+   OpenSSH stays disabled. Keep the disk passphrase available and test
    the administrator login locally. The timer starts on first boot.
    It can fetch this target once the PR lands on `main`.
 4. Test a cold boot. Enter the existing disk passphrase at the graphical
@@ -35,8 +35,7 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
 
 ## Release an update
 
-The laptop needs outbound internet access. It has no SSH server, deploy-rs
-target or Tailscale enrollment. Updates follow the locked configuration
+Updates only need outbound internet access. They follow the locked configuration
 on `main`. Anyone who can merge changes there can run code as root on this
 laptop. Review the host and shared inputs before merging the PR.
 
@@ -96,3 +95,95 @@ for memory pressure, throttling or GPU resets. In Helium, check
 the active decoder during playback. Check firmware with `fwupdmgr get-updates`
 during maintenance. If only the internal display stutters, compare one boot
 with `i915.enable_psr=0` in the boot editor before changing any defaults.
+
+## Remote support
+
+Tailscale stays off until local setup. Use Tailscale SSH from a personal
+device signed into the same tailnet as the support user. The XPS needs
+to be awake, online and past disk unlock. OpenSSH stays off on Wi-Fi.
+
+### Set the policy first
+
+In **Access controls**, merge these entries into the existing policy.
+Replace `owner@example.com` with your actual Tailscale login. Keep the
+tag exclusive to this laptop.
+
+```json
+{
+  "tagOwners": { "tag:tracy-xps": ["owner@example.com"] },
+  "grants": [
+    { "src": ["owner@example.com"], "dst": ["tag:tracy-xps"], "ip": ["tcp:22"] }
+  ],
+  "ssh": [
+    {
+      "action": "check",
+      "checkPeriod": "always",
+      "src": ["owner@example.com"],
+      "dst": ["tag:tracy-xps"],
+      "users": ["chris"]
+    }
+  ]
+}
+```
+
+Permissions add up. Replace any default allow-all rule with explicit access
+for existing devices first. Check both ACLs and grants for wildcards, address
+ranges and other rules that would let the XPS initiate connections or let
+others reach it. Check SSH rules for other allowed logins. Use the policy
+preview to confirm the tag has no outbound access and only the owner can
+reach TCP 22. Keep unrelated access working. Stop if the preview differs.
+
+This only controls tailnet traffic. Review old credentials in the retained
+administrator account and revoke any obsolete XPS keys on other machines.
+LAN and public internet connections remain possible.
+
+### Enroll once on the XPS
+
+After booting the update, sign in locally as `chris`. Retire any old XPS
+entry in **Machines** after verifying its identity. Create a short-lived,
+single-use, non-ephemeral auth key with only `tag:tracy-xps`. Keep it out
+of the repository and shell history. Run this block once. Paste the key
+only at the hidden prompt.
+
+```bash
+sudo bash -e <<'ENROLL'
+test ! -e /var/lib/tracy-support/enabled
+systemctl stop tailscaled
+install -d -m 700 /var/lib/tracy-support
+if test -d /var/lib/tailscale; then
+  test ! -e /var/lib/tracy-support/previous
+  mv -T /var/lib/tailscale /var/lib/tracy-support/previous
+fi
+touch /var/lib/tracy-support/enabled
+systemctl start tailscaled
+read -rs -p 'One-time Tailscale key: ' key </dev/tty
+echo
+printf '%s' "$key" | tailscale up --auth-key=file:/dev/stdin --ssh --accept-routes=false --accept-dns=true
+ENROLL
+```
+
+If authentication fails after the daemon starts, retry just the key prompt
+and `tailscale up` inside the same kind of root shell block with a fresh key.
+
+In **Machines**, verify the XPS has only the intended tag and no user
+identity. With MagicDNS on, run `ssh chris@tracy-xps` from your personal
+device and complete the browser check. Otherwise use the XPS Tailscale IP.
+Verify `ssh tracy@tracy-xps` fails and the XPS cannot connect to a known
+listening port on thorny's Tailscale IP. Repeat after a restart. To disable
+support locally, remove the marker with
+`sudo rm /var/lib/tracy-support/enabled` and run `sudo systemctl stop tailscaled`.
+Revoke the machine in the admin console for immediate remote removal.
+
+### Allow a website later
+
+[MagicDNS](https://tailscale.com/kb/1081/magicdns) resolves names. It grants
+no access. To allow HTTPS, add this entry to `grants` after replacing the
+example address with thorny's Tailscale IPv4 address.
+
+```json
+{ "src": ["tag:tracy-xps"], "dst": ["100.101.102.103"], "ip": ["tcp:443"] }
+```
+
+Use `tcp:80` instead for plain HTTP. Every site on that address and port
+becomes reachable, so use a dedicated port if needed. Verify the site opens
+by name and SSH to thorny still fails. Remove the grant to revoke access.
