@@ -17,7 +17,7 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    generations separately. Switching desktops does not erase them.
 3. Build the reviewed configuration. To stage a local build on the laptop,
    run `sudo nixos-rebuild boot --flake .#tracy-xps` from its updated checkout.
-   The next boot disables SSH. Keep the disk passphrase available and test
+   OpenSSH stays disabled. Keep the disk passphrase available and test
    the administrator login locally. The timer starts on first boot.
    It can fetch this target once the PR lands on `main`.
 4. Test a cold boot. Enter the existing disk passphrase at the graphical
@@ -55,8 +55,7 @@ network.
 
 ## Release an update
 
-The laptop needs outbound internet access. It has no SSH server, deploy-rs
-target or Tailscale enrollment. Updates follow the locked configuration
+Updates only need outbound internet access. They follow the locked configuration
 on `main`. Anyone who can merge changes there can run code as root on this
 laptop. Review the host and shared inputs before merging the PR.
 
@@ -116,3 +115,112 @@ for memory pressure, throttling or GPU resets. In Helium, check
 the active decoder during playback. Check firmware with `fwupdmgr get-updates`
 during maintenance. If only the internal display stutters, compare one boot
 with `i915.enable_psr=0` in the boot editor before changing any defaults.
+
+## Remote support
+
+Tailscale stays off until local setup. Use Tailscale SSH from a personal
+device signed into the same tailnet as the support user. The XPS needs
+to be awake, online and past disk unlock. OpenSSH stays off.
+
+### Set the policy first
+
+In **Access controls**, merge these entries into the existing policy.
+Replace `owner@example.com` with your actual Tailscale login. Keep the
+tag exclusive to this laptop.
+
+```json
+{
+  "tagOwners": { "tag:tracy-xps": ["owner@example.com"] },
+  "grants": [
+    { "src": ["owner@example.com"], "dst": ["tag:tracy-xps"], "ip": ["tcp:22"] }
+  ],
+  "ssh": [
+    {
+      "action": "check",
+      "src": ["owner@example.com"],
+      "dst": ["tag:tracy-xps"],
+      "users": ["chris"]
+    }
+  ]
+}
+```
+
+Permissions add up. Replace any default allow-all rule with explicit access
+for existing devices first. Check both ACLs and grants for wildcards, address
+ranges and other rules that would let the XPS initiate connections or let
+others reach it. Check SSH rules for other allowed logins. Use the policy
+preview to confirm the tag has no outbound access and only the owner can
+reach TCP 22. Keep unrelated access working. Stop if the preview differs.
+
+Tailnet rules leave LAN and internet paths open. Before handoff, check the
+retained administrator's SSH keys and the host key in `/etc/ssh`. Revoke
+obsolete keys in the [shared SSH configuration](../flakes/base-lib/ssh-keys/default.nix)
+and deploy to affected hosts. Review [agenix recipients](../secrets/secrets.nix),
+rekey affected files and rotate any credentials the old keys could recover
+from Git history. Disabling OpenSSH on this laptop does none of that.
+
+### Enroll once on the XPS
+
+After booting the update, sign in locally as `chris`. Retire any old XPS
+entries in **Machines** across all previous tailnets after verifying them.
+Run this block once to isolate the old state and start a [tagged login](https://tailscale.com/docs/features/tags).
+Open the sign-in link on your own device as the tag owner. Keep the XPS on
+its usual Wi-Fi DNS so browsing works independently of the tailnet.
+
+```bash
+sudo bash -e <<'ENROLL'
+test ! -e /var/lib/tracy-support/enabled
+systemctl stop tailscaled
+install -d -m 700 /var/lib/tracy-support
+if test -d /var/lib/tailscale; then
+  test ! -e /var/lib/tracy-support/previous
+  mv -T /var/lib/tailscale /var/lib/tracy-support/previous
+fi
+touch /var/lib/tracy-support/enabled
+systemctl start tailscaled
+tailscale login --advertise-tags=tag:tracy-xps --accept-routes=false --accept-dns=false
+ENROLL
+```
+
+If you cancel sign-in, repeat only the `tailscale login` line with `sudo`.
+In **Machines**, verify the XPS has only the intended tag and no user
+identity. If it differs, revoke the new device immediately, stop
+`tailscaled` and clear the failed enrollment from `/var/lib/tailscale`
+before retrying the tagged login with the daemon running.
+Once verified, run `sudo tailscale set --ssh` on the XPS.
+
+With MagicDNS on your personal device, run `ssh chris@tracy-xps` and complete
+the browser check when prompted. Otherwise use the XPS Tailscale IP.
+Verify `ssh tracy@tracy-xps` fails and the XPS cannot connect to a known
+listening port on thorny's Tailscale IP. Repeat after a restart. If KWallet
+stores the Wi-Fi password, Tracy may need to sign in before Wi-Fi connects.
+After successful testing, confirm the old profiles are revoked and remove
+the archived state with `sudo rm -r -- /var/lib/tracy-support/previous`
+if it exists.
+
+To disable support locally, remove the marker with
+`sudo rm /var/lib/tracy-support/enabled` and run `sudo systemctl stop tailscaled`.
+To resume the same enrollment, recreate the marker with `sudo touch
+/var/lib/tracy-support/enabled` and run `sudo systemctl start tailscaled`.
+Revoke the machine in the admin console for immediate remote removal.
+
+### Allow a website later
+
+[MagicDNS](https://tailscale.com/kb/1081/magicdns) resolves names. It grants
+no access. To allow HTTPS, add this entry to `grants` after replacing the
+example addresses with thorny's Tailscale IPv4 and IPv6 addresses.
+
+```json
+{ "src": ["tag:tracy-xps"], "dst": ["100.101.102.103", "fd7a:115c:a1e0::1234"], "ip": ["tcp:443"] }
+```
+
+Use `tcp:80` instead for plain HTTP. Every site on that address and port
+becomes reachable, so use a dedicated port if needed. For HTTPS, use the
+full URL matching the certificate, such as `https://thorny.example.ts.net`.
+
+For access by name, check that the tailnet DNS settings do not require a
+private resolver the XPS cannot reach. Enable MagicDNS on the tailnet and
+run `sudo tailscale set --accept-dns=true` on the XPS. Test ordinary browsing
+after switching Wi-Fi networks, verify the site opens by name and check
+that SSH to thorny still fails. Restore Wi-Fi DNS with
+`sudo tailscale set --accept-dns=false`. Remove the grant to revoke access.

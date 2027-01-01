@@ -32,6 +32,11 @@
   systemd.tmpfiles.rules = ["L /etc/localtime - - - - /etc/zoneinfo/America/New_York"];
   system.stateVersion = "24.11";
 
+  # Never reconnect the previous installation before local enrollment.
+  services.tailscale.enable = true;
+  networking.networkmanager.unmanaged = ["tailscale0"];
+  systemd.services.tailscaled.unitConfig.ConditionPathExists = "/var/lib/tracy-support/enabled";
+
   # Keep the existing local administrator and password across the in-place upgrade.
   programs.zsh.enable = true;
   users.users.chris = {
