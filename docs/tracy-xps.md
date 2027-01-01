@@ -132,15 +132,18 @@ others reach it. Check SSH rules for other allowed logins. Use the policy
 preview to confirm the tag has no outbound access and only the owner can
 reach TCP 22. Keep unrelated access working. Stop if the preview differs.
 
-This only controls tailnet traffic. Review old credentials in the retained
-administrator account and revoke any obsolete XPS keys on other machines.
-LAN and public internet connections remain possible.
+Tailnet rules leave LAN and internet paths open. Before handoff, check the
+retained administrator's SSH keys and the host key in `/etc/ssh`. Revoke
+obsolete keys in the [shared SSH configuration](../flakes/base-lib/ssh-keys/default.nix)
+and deploy to affected hosts. Review [agenix recipients](../secrets/secrets.nix),
+rekey affected files and rotate any credentials the old keys could recover
+from Git history. Disabling OpenSSH on this laptop does none of that.
 
 ### Enroll once on the XPS
 
 After booting the update, sign in locally as `chris`. Retire any old XPS
-entry in **Machines** after verifying its identity. Run this block once to
-isolate the old state and start a [tagged login](https://tailscale.com/docs/features/tags).
+entries in **Machines** across all previous tailnets after verifying them.
+Run this block once to isolate the old state and start a [tagged login](https://tailscale.com/docs/features/tags).
 Open the sign-in link on your own device as the tag owner. Keep the XPS on
 its usual Wi-Fi DNS so browsing works independently of the tailnet.
 
@@ -161,14 +164,21 @@ ENROLL
 
 If you cancel sign-in, repeat only the `tailscale login` line with `sudo`.
 In **Machines**, verify the XPS has only the intended tag and no user
-identity. If it differs, revoke the new device immediately. Once verified,
-run `sudo tailscale set --ssh` on the XPS.
+identity. If it differs, revoke the new device immediately, stop
+`tailscaled` and clear the failed enrollment from `/var/lib/tailscale`
+before retrying the tagged login with the daemon running.
+Once verified, run `sudo tailscale set --ssh` on the XPS.
 
 With MagicDNS on your personal device, run `ssh chris@tracy-xps` and complete
 the browser check when prompted. Otherwise use the XPS Tailscale IP.
 Verify `ssh tracy@tracy-xps` fails and the XPS cannot connect to a known
-listening port on thorny's Tailscale IP. Repeat after a restart. To disable
-support locally, remove the marker with
+listening port on thorny's Tailscale IP. Repeat after a restart. If KWallet
+stores the Wi-Fi password, Tracy may need to sign in before Wi-Fi connects.
+After successful testing, confirm the old profiles are revoked and remove
+the archived state with `sudo rm -r -- /var/lib/tracy-support/previous`
+if it exists.
+
+To disable support locally, remove the marker with
 `sudo rm /var/lib/tracy-support/enabled` and run `sudo systemctl stop tailscaled`.
 To resume the same enrollment, recreate the marker with `sudo touch
 /var/lib/tracy-support/enabled` and run `sudo systemctl start tailscaled`.
@@ -185,7 +195,8 @@ example addresses with thorny's Tailscale IPv4 and IPv6 addresses.
 ```
 
 Use `tcp:80` instead for plain HTTP. Every site on that address and port
-becomes reachable, so use a dedicated port if needed.
+becomes reachable, so use a dedicated port if needed. For HTTPS, use the
+full URL matching the certificate, such as `https://thorny.example.ts.net`.
 
 For access by name, check that the tailnet DNS settings do not require a
 private resolver the XPS cannot reach. Enable MagicDNS on the tailnet and
