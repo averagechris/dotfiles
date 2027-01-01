@@ -26,7 +26,7 @@
 
   networking.hostName = "tracy-xps";
   networking.networkmanager.enable = true;
-  time.timeZone = "America/New_York";
+  time.timeZone = null; # Let systemd-timedated manage /etc/localtime.
   system.stateVersion = "24.11";
 
   # Keep the existing local administrator and password across the in-place upgrade.

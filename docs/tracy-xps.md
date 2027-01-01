@@ -9,7 +9,7 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
 1. Keep the existing encrypted installation. Verify the backup and compare
    `lsblk -f` with [hardware.nix](../flakes/hosts/tracy-xps/hardware.nix) before
    staging a release. Root and swap share the encrypted LVM volume. Preserve
-   the installed system's `24.11` state version and Eastern time zone.
+   the installed system's `24.11` state version.
 2. Keep `chris` as the local administrator. The standard account `tracy` uses
    UID 1100 to avoid reusing old home directory owners. Passwords stay on
    the machine. Set a password with `sudo passwd tracy` if needed. Check for
@@ -32,6 +32,23 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    test driverless printing and set up any permanent printer queues as root,
    then close and reopen the lid and check Wi-Fi and sound.
    Agree on a backup destination and test restoring a file.
+
+## Time zone
+
+Plasma uses KDE's GeoIP service to estimate the time zone from the network's
+public IP. After connecting to a new unmetered network, allow up to five
+minutes. A VPN, hotspot or inaccurate IP location can prevent a useful result.
+
+For a manual override, open **System Settings → Background Services**, turn
+off **Location-based System Time Zone**, and apply. Then choose the zone in
+**Date & Time → Time Zone**. Leave automatic clock synchronization on. Turn
+the background service back on to resume detection.
+
+Automatic zone changes need no prompt. Plasma's Date & Time panel also
+requests clock and network time permissions. Tracy can authorize those
+with her own password in an active local session. Verify that the selected
+zone survives a restart with detection off, then test detection on another
+network.
 
 ## Release an update
 
