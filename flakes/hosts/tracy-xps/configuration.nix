@@ -26,7 +26,10 @@
 
   networking.hostName = "tracy-xps";
   networking.networkmanager.enable = true;
-  time.timeZone = "America/New_York";
+  time.timeZone = null; # Let systemd-timedated manage /etc/localtime.
+  # Plasma needs a current zone after NixOS removes the old managed symlink.
+  # L only fills a missing link, preserving later automatic and manual choices.
+  systemd.tmpfiles.rules = ["L /etc/localtime - - - - /etc/zoneinfo/America/New_York"];
   system.stateVersion = "24.11";
 
   # Keep the existing local administrator and password across the in-place upgrade.
