@@ -31,6 +31,7 @@
 
   # Never reconnect the previous installation before local enrollment.
   services.tailscale.enable = true;
+  networking.networkmanager.unmanaged = ["tailscale0"];
   systemd.services.tailscaled.unitConfig.ConditionPathExists = "/var/lib/tracy-support/enabled";
 
   # Keep the existing local administrator and password across the in-place upgrade.

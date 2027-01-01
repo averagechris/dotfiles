@@ -117,7 +117,6 @@ tag exclusive to this laptop.
   "ssh": [
     {
       "action": "check",
-      "checkPeriod": "always",
       "src": ["owner@example.com"],
       "dst": ["tag:tracy-xps"],
       "users": ["chris"]
@@ -142,7 +141,8 @@ LAN and public internet connections remain possible.
 After booting the update, sign in locally as `chris`. Retire any old XPS
 entry in **Machines** after verifying its identity. Run this block once to
 isolate the old state and start a [tagged login](https://tailscale.com/docs/features/tags).
-Open the sign-in link on your own device as the tag owner.
+Open the sign-in link on your own device as the tag owner. Keep the XPS on
+its usual Wi-Fi DNS so browsing works independently of the tailnet.
 
 ```bash
 sudo bash -e <<'ENROLL'
@@ -155,32 +155,41 @@ if test -d /var/lib/tailscale; then
 fi
 touch /var/lib/tracy-support/enabled
 systemctl start tailscaled
-tailscale login --advertise-tags=tag:tracy-xps --accept-routes=false
+tailscale login --advertise-tags=tag:tracy-xps --accept-routes=false --accept-dns=false
 ENROLL
 ```
 
+If you cancel sign-in, repeat only the `tailscale login` line with `sudo`.
 In **Machines**, verify the XPS has only the intended tag and no user
 identity. If it differs, revoke the new device immediately. Once verified,
 run `sudo tailscale set --ssh` on the XPS.
 
-With MagicDNS on, run `ssh chris@tracy-xps` from your personal
-device and complete the browser check. Otherwise use the XPS Tailscale IP.
+With MagicDNS on your personal device, run `ssh chris@tracy-xps` and complete
+the browser check when prompted. Otherwise use the XPS Tailscale IP.
 Verify `ssh tracy@tracy-xps` fails and the XPS cannot connect to a known
 listening port on thorny's Tailscale IP. Repeat after a restart. To disable
 support locally, remove the marker with
 `sudo rm /var/lib/tracy-support/enabled` and run `sudo systemctl stop tailscaled`.
+To resume the same enrollment, recreate the marker with `sudo touch
+/var/lib/tracy-support/enabled` and run `sudo systemctl start tailscaled`.
 Revoke the machine in the admin console for immediate remote removal.
 
 ### Allow a website later
 
 [MagicDNS](https://tailscale.com/kb/1081/magicdns) resolves names. It grants
 no access. To allow HTTPS, add this entry to `grants` after replacing the
-example address with thorny's Tailscale IPv4 address.
+example addresses with thorny's Tailscale IPv4 and IPv6 addresses.
 
 ```json
-{ "src": ["tag:tracy-xps"], "dst": ["100.101.102.103"], "ip": ["tcp:443"] }
+{ "src": ["tag:tracy-xps"], "dst": ["100.101.102.103", "fd7a:115c:a1e0::1234"], "ip": ["tcp:443"] }
 ```
 
 Use `tcp:80` instead for plain HTTP. Every site on that address and port
-becomes reachable, so use a dedicated port if needed. Verify the site opens
-by name and SSH to thorny still fails. Remove the grant to revoke access.
+becomes reachable, so use a dedicated port if needed.
+
+For access by name, check that the tailnet DNS settings do not require a
+private resolver the XPS cannot reach. Enable MagicDNS on the tailnet and
+run `sudo tailscale set --accept-dns=true` on the XPS. Test ordinary browsing
+after switching Wi-Fi networks, verify the site opens by name and check
+that SSH to thorny still fails. Restore Wi-Fi DNS with
+`sudo tailscale set --accept-dns=false`. Remove the grant to revoke access.
