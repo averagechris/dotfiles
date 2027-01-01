@@ -159,13 +159,14 @@ the skill's rules. Automatic approval requires a review action that binds
 the approval to the reviewed commit. T3's native review action currently
 has no commit field.
 
-The queue tracks held PRs even after the review request disappears.
+The queue records a completed review without approval as `held`, even when
+it posts nothing on GitHub. It tracks the PR even after the review request disappears.
 A new commit, discussion, check result, or change to the PR description can
 trigger another pass. It records only the snapshot taken before a completed
 review of that commit, so changes during review stay queued, and merges per-PR
 updates transactionally so parallel workers do not clobber each other. A draft PR
 or an unpublished review by the owner pauses follow-up. Skipped work stays
-eligible for a later scan. If the head moves before a reviewer posts a hold,
+eligible for a later scan. If the head moves before the queue records a hold,
 the queue keeps the actual reviewed commit and rechecks it on the next scan.
 Approval by `averagechris` on the current commit, closure, or merge ends the hold.
 
