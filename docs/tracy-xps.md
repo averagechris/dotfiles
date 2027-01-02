@@ -67,6 +67,20 @@ with her own password in an active local session. Verify that the selected
 zone survives a restart with detection off, then test detection on another
 network.
 
+## Update manually over SSH
+
+After [enrolling the XPS](#enroll-once-on-the-xps), run
+`ssh -t chris@tracy-xps 'tracy-update'` to stage the latest `main` for the
+next restart. Only the XPS's `chris` account gets this command. It uses
+`nh` on the laptop without a local checkout. Enter your administrator
+password if prompted.
+
+From a shell on the XPS, use `tracy-update build` to build without
+activating, `tracy-update boot` to stage, or `tracy-update switch` to
+activate immediately. Prefer staging while Tracy is working. Switching
+can restart services and interrupt SSH. None of these commands reboots
+the laptop.
+
 ## Release an update
 
 Updates only need outbound internet access. They follow the locked configuration
