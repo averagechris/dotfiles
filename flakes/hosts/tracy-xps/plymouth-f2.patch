@@ -1,0 +1,16 @@
+--- a/src/libply-splash-core/ply-input-device.c
++++ b/src/libply-splash-core/ply-input-device.c
+@@ -278,6 +278,13 @@
+                         }
+                 }
+
++                /* Match the Linux console's F2 sequence, ignoring repeats. */
++                if (symbol == XKB_KEY_F2) {
++                        if (key_state == PLY_KEY_DOWN)
++                                ply_buffer_append_bytes (input_buffer, "\033[[B", 4);
++                        continue;
++                }
++
+                 /* If the key is repeating, or is being pressed down */
+                 if (key_state == PLY_KEY_HELD || key_state == PLY_KEY_DOWN)
+                         apply_key_to_input_buffer (input_device, symbol, keycode, input_buffer);
