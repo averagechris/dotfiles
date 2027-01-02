@@ -33,6 +33,33 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    then close and reopen the lid and check Wi-Fi and sound.
    Agree on a backup destination and test restoring a file.
 
+## Boot menu and disk unlock
+
+Hold Space during startup to open the generation menu. On the built-in
+display, check that you can read the entries and use the arrow keys to
+highlight an older generation. Return to the newest one and press Enter.
+
+The menu requests UEFI mode 0 (80 columns by 25 rows). The firmware
+controls the actual text size. If the menu is still tiny, press Shift+R
+to clear any saved override. Press lowercase r to cycle through other
+supported modes. The selection persists across boots.
+
+Breeze masks the disk passphrase by default. Press **F2** to show or hide
+it. Try **Fn+F2** if F2 controls the volume. The hint below the field shows
+what the next press will do. Plymouth's script interface has no mouse or
+touch events, so the hint works by keyboard only.
+
+Test with dummy input first. Reveal it, edit it, then press F2 again and
+check that the dots return. Reveal it again and press Esc twice to check
+that it stays masked when you return from the text view. Press Ctrl+U to
+clear the field. After a failed attempt, check that the new prompt starts
+masked. Unlock normally.
+
+This host builds Plymouth without debug tracing because its text renderers
+can log displayed text. Neither `plymouth.debug` nor Ctrl+V can enable
+tracing on this build. When updating Plymouth or Breeze, retest F2 on the
+built-in keyboard and check the text fallback before handing it over.
+
 ## Install apps in Discover
 
 Sign in as Tracy, connect to Wi-Fi and open **Discover**. Search for an
