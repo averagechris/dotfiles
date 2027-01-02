@@ -13,6 +13,21 @@
   ];
 
   boot.initrd.luks.devices.root.device = "/dev/nvme0n1p2";
+
+  # Both label renderers can trace the text they draw, including revealed input.
+  nixpkgs.overlays = [
+    (_: prev: {
+      plymouth = prev.plymouth.overrideAttrs (old: {
+        mesonFlags = old.mesonFlags ++ ["-Dtracing=false"];
+        patches = (old.patches or []) ++ [./plymouth-f2.patch];
+      });
+      kdePackages = prev.kdePackages.overrideScope (_: kde: {
+        breeze-plymouth = kde.breeze-plymouth.overrideAttrs (old: {
+          patches = (old.patches or []) ++ [./breeze-reveal.patch];
+        });
+      });
+    })
+  ];
   boot.plymouth = {
     enable = true;
     theme = "breeze";

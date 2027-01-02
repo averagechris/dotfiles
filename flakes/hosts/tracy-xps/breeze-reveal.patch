@@ -1,0 +1,66 @@
+--- a/breeze/breeze.script.cmake
++++ b/breeze/breeze.script.cmake
+@@ -622,6 +622,8 @@
+     entry.sprite.SetY (entry.y);
+     entry.sprite.SetZ (entry.z);
+
++    local.hint = Sprite();
++    local.revealed = 0;
+     global.password_dialog = local;
+ }
+
+@@ -650,6 +652,19 @@
+     if (!global.password_dialog)
+         password_dialog_setup(prompt);
+     password_dialog_opacity (1);
++    password_dialog.plain = NULL;
++    if (!bullets && password_dialog.count) password_dialog.revealed = 0;
++    password_dialog.count = bullets;
++    local.action = "F2  Show passphrase";
++    if (password_dialog.revealed) {
++        action = "F2  Hide passphrase";
++        bullets = 0;
++    }
++    local.caption = WriteText(action);
++    local.box = password_dialog.entry;
++    password_dialog.hint.SetImage(caption);
++    password_dialog.hint.SetPosition(box.x + (box.image.GetWidth() - caption.GetWidth()) / 2,
++                                     box.y + box.image.GetHeight() + 8, box.z + 1);
+     bullet_width = password_dialog.bullet_image.GetWidth();
+     bullet_y = password_dialog.entry.y +
+                password_dialog.entry.image.GetHeight () / 2 -
+@@ -681,6 +696,34 @@
+ }
+ Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
++# Plymouth ignores function keys for entry and refreshes the prompt afterwards.
++fun unlock_key (current, key) {
++    if (global.password_dialog) {
++        if (String(key).SubString(0, 4) == "\e[[B")
++            password_dialog.revealed = !password_dialog.revealed;
++        # Remask on control keys, including Enter, Esc and cancellation.
++        else if (key < " ") {
++            password_dialog.revealed = 0;
++            # Esc can switch views without another prompt callback.
++            display_password_callback("", password_dialog.count);
++        }
++    }
++    return 1;
++}
++Plymouth.SetValidateInputFunction(unlock_key);
++
++fun unlock_prompt (prompt, text, secret) {
++    if (!secret || !global.password_dialog || !password_dialog.revealed || text == "") return;
++    local.box = password_dialog.entry;
++    local.image = WriteText(text, palette.text.contrast);
++    local.width = box.image.GetWidth() - 16;
++    if (image.GetWidth() > width)
++        image = image.Crop(image.GetWidth() - width, 0, width, image.GetHeight());
++    password_dialog.plain = Sprite(image);
++    password_dialog.plain.SetPosition(box.x + 8, box.y + (box.image.GetHeight() - image.GetHeight()) / 2, box.z + 1);
++}
++Plymouth.SetDisplayPromptFunction(unlock_prompt);
++
+ #----------------------------------------- FSCK Counter --------------------------------
+
+ # Initialise the counter

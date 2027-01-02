@@ -44,13 +44,21 @@ controls the actual text size. If the menu is still tiny, press Shift+R
 to clear any saved override. Press lowercase r to cycle through other
 supported modes. The selection persists across boots.
 
-At the Breeze prompt, type a few test characters, check that only dots
-appear, then press Ctrl+U to clear them. Press Esc to check the text view
-and Esc again to return. Enter the disk passphrase to unlock.
+Breeze masks the disk passphrase by default. Press **F2** to show or hide
+it. Try **Fn+F2** if F2 controls the volume. The hint below the field shows
+what the next press will do. Plymouth's script interface has no mouse or
+touch events, so the hint works by keyboard only.
 
-Breeze has no reveal button. Plymouth 26.134.222 can pass the input to a
-custom theme, but its text renderers can include displayed text in debug
-logs. Keep the prompt masked and use Ctrl+U to start over.
+Test with dummy input first. Reveal it, edit it, then press F2 again and
+check that the dots return. Reveal it again and press Esc twice to check
+that it stays masked when you return from the text view. Press Ctrl+U to
+clear the field. After a failed attempt, check that the new prompt starts
+masked. Unlock normally.
+
+This host builds Plymouth without debug tracing because its text renderers
+can log displayed text. Neither `plymouth.debug` nor Ctrl+V can enable
+tracing on this build. When updating Plymouth or Breeze, retest F2 on the
+built-in keyboard and check the text fallback before handing it over.
 
 ## Time zone
 
