@@ -33,6 +33,20 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    then close and reopen the lid and check Wi-Fi and sound.
    Agree on a backup destination and test restoring a file.
 
+## Install apps in Discover
+
+Sign in as Tracy, connect to Wi-Fi and open **Discover**. Search for an
+app, check the publisher and permissions, then choose the Flathub source
+and click **Install**. Apps installed this way belong to Tracy and need
+no administrator password. Use **Discover → Updates** to update them.
+The NixOS update timer handles system software separately.
+
+If the catalog is empty on first login, wait five minutes and reopen
+Discover. The setup service retries while Tracy is signed in. Check
+`flatpak remotes --user` for `flathub` and inspect
+`journalctl --user -u tracy-flathub -b` if it is missing. To verify the
+setup, install an app, launch it from Plasma and remove it in Discover.
+
 ## Time zone
 
 Plasma uses KDE's GeoIP service to estimate the time zone from the network's
