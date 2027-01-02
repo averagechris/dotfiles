@@ -481,6 +481,18 @@ in {
     home.packages = with pkgs; [
       kubernetes-helm
       rdnyHeliumPackage
+      (writeShellApplication {
+        name = "install-review-lens";
+        runtimeInputs = [jq];
+        text = builtins.readFile ./install-review-lens.sh;
+      })
+      (writeShellApplication {
+        name = "review-lens-sync";
+        runtimeInputs = [gh python3];
+        text = ''
+          exec python3 -B "$HOME/Applications/Review Lens.app/Contents/Resources/sync.py"
+        '';
+      })
     ];
     imports = [
       inputs.hm-modules.homeManagerModules.default
