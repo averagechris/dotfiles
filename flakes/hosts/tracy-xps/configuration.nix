@@ -20,6 +20,7 @@
   boot.kernelParams = ["quiet"];
   boot.loader = {
     systemd-boot.enable = true;
+    systemd-boot.consoleMode = "0";
     systemd-boot.configurationLimit = 5;
     efi.canTouchEfiVariables = true;
   };

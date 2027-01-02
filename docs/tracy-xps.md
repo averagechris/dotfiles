@@ -33,6 +33,25 @@ documents. Plasma provides the file manager, PDF viewer and photo viewer.
    then close and reopen the lid and check Wi-Fi and sound.
    Agree on a backup destination and test restoring a file.
 
+## Boot menu and disk unlock
+
+Hold Space during startup to open the generation menu. On the built-in
+display, check that you can read the entries and use the arrow keys to
+highlight an older generation. Return to the newest one and press Enter.
+
+The menu requests UEFI mode 0 (80 columns by 25 rows). The firmware
+controls the actual text size. If the menu is still tiny, press Shift+R
+to clear any saved override. Press lowercase r to cycle through other
+supported modes. The selection persists across boots.
+
+At the Breeze prompt, type a few test characters, check that only dots
+appear, then press Ctrl+U to clear them. Press Esc to check the text view
+and Esc again to return. Enter the disk passphrase to unlock.
+
+Breeze has no reveal button. Plymouth 26.134.222 can pass the input to a
+custom theme, but its text renderers can include displayed text in debug
+logs. Keep the prompt masked and use Ctrl+U to start over.
+
 ## Time zone
 
 Plasma uses KDE's GeoIP service to estimate the time zone from the network's
