@@ -5,6 +5,7 @@
 }: {
   services = {
     displayManager.sddm.enable = true;
+    flatpak.enable = true;
     desktopManager.plasma6 = {
       enable = true;
       enableQt5Integration = false;
@@ -24,6 +25,20 @@
     avahi = {
       enable = true;
       nssmdns4 = true;
+    };
+  };
+
+  # Wi-Fi may only connect after Plasma unlocks the user's wallet.
+  systemd.user.services.tracy-flathub = {
+    description = "Set up Flathub for Tracy in Discover";
+    wantedBy = ["graphical-session.target"];
+    partOf = ["graphical-session.target"];
+    unitConfig.ConditionUser = "tracy";
+    serviceConfig = {
+      Type = "exec";
+      ExecStart = "${pkgs.flatpak}/bin/flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo";
+      Restart = "on-failure";
+      RestartSec = "5min";
     };
   };
 

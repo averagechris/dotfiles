@@ -4,6 +4,10 @@ This Dell XPS 13 9310 2-in-1 runs KDE Plasma on Wayland. Helium opens web links.
 Firefox is available for sites that need another browser. LibreOffice handles
 documents. Plasma provides the file manager, PDF viewer and photo viewer.
 
+Tracy can open **Signal Desktop** from the Plasma application launcher and
+link it to her phone. NixOS updates Signal with the system, so she can skip
+installing a second copy from Discover.
+
 ## Before handing it over
 
 1. Keep the existing encrypted installation. Verify the backup and compare
@@ -60,6 +64,20 @@ can log displayed text. Neither `plymouth.debug` nor Ctrl+V can enable
 tracing on this build. When updating Plymouth or Breeze, retest F2 on the
 built-in keyboard and check the text fallback before handing it over.
 
+## Install apps in Discover
+
+Sign in as Tracy, connect to Wi-Fi and open **Discover**. Search for an
+app, check the publisher and permissions, then choose the Flathub source
+and click **Install**. Apps installed this way belong to Tracy and need
+no administrator password. Use **Discover → Updates** to update them.
+The NixOS update timer handles system software separately.
+
+If the catalog is empty on first login, wait five minutes and reopen
+Discover. The setup service retries while Tracy is signed in. Check
+`flatpak remotes --user` for `flathub` and inspect
+`journalctl --user -u tracy-flathub -b` if it is missing. To verify the
+setup, install an app, launch it from Plasma and remove it in Discover.
+
 ## Time zone
 
 Plasma uses KDE's GeoIP service to estimate the time zone from the network's
@@ -79,6 +97,20 @@ requests clock and network time permissions. Tracy can authorize those
 with her own password in an active local session. Verify that the selected
 zone survives a restart with detection off, then test detection on another
 network.
+
+## Update manually over SSH
+
+After [enrolling the XPS](#enroll-once-on-the-xps), run
+`ssh -t chris@tracy-xps 'tracy-update'` to stage the latest `main` for the
+next restart. Only the XPS's `chris` account gets this command. It uses
+`nh` on the laptop without a local checkout. Enter your administrator
+password if prompted.
+
+From a shell on the XPS, use `tracy-update build` to build without
+activating, `tracy-update boot` to stage, or `tracy-update switch` to
+activate immediately. Prefer staging while Tracy is working. Switching
+can restart services and interrupt SSH. None of these commands reboots
+the laptop.
 
 ## Release an update
 

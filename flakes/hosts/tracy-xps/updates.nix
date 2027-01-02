@@ -1,9 +1,25 @@
 {pkgs, ...}: let
   ready = "/run/tracy-xps-update-ready";
+  source = "github:averagechris/dotfiles/main";
 in {
+  users.users.chris.packages = [
+    (pkgs.writeShellApplication {
+      name = "tracy-update";
+      runtimeInputs = [pkgs.nh];
+      text = ''
+        action="''${1-boot}"
+        case "$#:$action" in
+          0:boot|1:build|1:boot|1:switch) ;;
+          *) echo "Usage: tracy-update [build|boot|switch]" >&2; exit 2 ;;
+        esac
+        exec nh os "$action" --refresh --hostname tracy-xps --max-jobs 1 --cores 2 ${source}
+      '';
+    })
+  ];
+
   system.autoUpgrade = {
     enable = true;
-    flake = "github:averagechris/dotfiles/main#tracy-xps";
+    flake = "${source}#tracy-xps";
     upgrade = false;
     operation = "boot";
     dates = "*-*-* 00/6:00:00";
