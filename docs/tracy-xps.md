@@ -4,6 +4,10 @@ This Dell XPS 13 9310 2-in-1 runs KDE Plasma on Wayland. Helium opens web links.
 Firefox is available for sites that need another browser. LibreOffice handles
 documents. Plasma provides the file manager, PDF viewer and photo viewer.
 
+Tracy can open **Signal Desktop** from the Plasma application launcher and
+link it to her phone. NixOS updates Signal with the system, so she can skip
+installing a second copy from Discover.
+
 ## Before handing it over
 
 1. Keep the existing encrypted installation. Verify the backup and compare

@@ -65,6 +65,7 @@
     isNormalUser = true;
     uid = 1100;
     extraGroups = ["networkmanager"];
+    packages = [pkgs.signal-desktop];
   };
 
   # The 2-in-1 has a 27c6:532d reader, unsupported by the clamshell driver.
